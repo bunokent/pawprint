@@ -1789,3 +1789,11 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   superseded. The existing local `backend/uv.lock` was removed from the index only —
   the file stays on disk. Verified `python manage.py check`, `ruff check config`,
   `npm run docs:pdf`. Committed.
+- **Phase 66** — Fixed the conflicting `flyers` migration graph: two branches had split
+  off `0004_remove_reward_fields` (`0005_flyer_deleted_at` from the Recently Deleted PR
+  vs. the design-fields `0005 → 0006 → 0007` chain), so `manage.py migrate` failed with
+  "multiple leaf nodes". Added the standard empty merge migration
+  `0008_merge_20261128_2011` depending on both leaves. Verified
+  `makemigrations --check --dry-run` (no changes detected), `migrate --plan`, and a real
+  `migrate` run (`Applying flyers.0008_merge_20261128_2011... OK`), `ruff check` on the
+  migrations. Committed.
