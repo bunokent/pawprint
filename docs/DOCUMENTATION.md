@@ -506,8 +506,10 @@ exactly rather than silently rewriting a password.
   QR codes rendered as SVG data-URLs (`src/components/QrImage.tsx`) and as shareable/downloadable PNGs via the `qrcode` package (`src/lib/share.ts`, used by the Share menu's QR modal and Web Share file attachment).
   `@media print` fallback (`@page { size: A4 }`, hidden `.no-print` chrome, flat `.flyer-sheet`);
   the primary A4 output is the generated PDF, so there is no browser Print or PNG button.
-- Dev proxy: Vite proxies `/api`, `/media`, `/ws` to the backend; the origin is env-driven
-  (`PAWPRINT_API_URL`, default `http://127.0.0.1:8000`).
+- Dev proxy: Vite proxies `/api`, `/media`, `/private-media`, `/ws` to the backend; the
+  origin is env-driven (`PAWPRINT_API_URL` in `frontend/.env`, template
+  `frontend/.env.example`, default `http://127.0.0.1:8000`; `vite.config.ts` reads it via
+  `loadEnv`, real env vars win).
 - Visual system per the `taste` skill: one type scale, one card recipe, equal edges,
   tactile hover/press, skeleton/empty/error states, dual palette (emergency crimson/amber vs
   outreach sage/teal/terracotta). The photo uploader uses a fixed 380px desktop rectangle (360px
@@ -1769,3 +1771,10 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   runtime or run the backend in WSL2; the Playwright PNG export works without them).
   `backend/.env.example` header mirrors the same commands and points Windows users at the
   README section. Committed.
+- **Phase 64** — The frontend got its own env file: new **`frontend/.env.example`** (copied
+  to `frontend/.env`) holds `PAWPRINT_API_URL`, and `vite.config.ts` now reads it with
+  Vite's `loadEnv` (default `http://127.0.0.1:8000`), so env config lives in exactly two
+  places — `backend/.env` (API/worker, loaded by python-dotenv) and `frontend/.env` (Vite
+  proxy) — and no root `.env` exists. README "App setup" copies both templates and the
+  project map/gitignore notes the per-app env files; §10 dev-proxy line updated. Verified
+  `npm run lint`, `npm run build`; docs PDF regenerated. Committed.
