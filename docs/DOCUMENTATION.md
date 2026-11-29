@@ -33,10 +33,11 @@ including a public interactive pet map at `/map` (Leaflet + OpenStreetMap photo 
   django-phonenumber-field (Philippine phone validation, default region `PH`).
   **No Django Admin** — `django.contrib.admin` is completely removed.
   Packaging: `pyproject.toml` declares an explicit setuptools build backend with
-  `packages.find include = ["apps*", "config*"]` so `uv pip install .[dev]` succeeds on a
-  full checkout (flat-layout auto-discovery otherwise aborts on `apps/`+`config/`+`templates/`;
-  the old Dockerfile avoided this by installing deps before `COPY . .` — it was removed in
-  Phase 29).
+  `packages.find include = ["apps*", "config*"]` so `uv sync --extra dev` works on a full
+  checkout (flat-layout auto-discovery otherwise aborts on
+  `apps/`+`config/`+`templates/`). There is deliberately **no committed `uv.lock`** — it
+  is git-ignored and generated locally (`uv lock`, or implicitly by `uv sync`), so PRs
+  that add dependencies never conflict on the lockfile.
 - **Frontend**: React 19 + TypeScript + Vite, React Router v7, TanStack Query v5, Axios,
   Zustand, React Hook Form + Zod, Shadcn/UI, Tailwind v4. React Compiler enabled.
 - **Storage**: private local filesystem only — no cloud/object-storage SDK. A Django
@@ -62,38 +63,32 @@ including a public interactive pet map at `/map` (Leaflet + OpenStreetMap photo 
   no country/island borders), with Nominatim geocoding (address search + reverse geocode), for the location
   picker and `/map`.
 - **Exports**: WeasyPrint A4 PDF + Playwright (python package, declared in
-  `pyproject.toml` main deps, Chromium baked into the Docker image)
-  for the A4@300dpi PNG; Pillow thumbnails.
-- **Infra**: **Docker Compose** (`docker-compose.yml`, `docker compose up` starts
-  everything): `postgres:16` and `redis:7-alpine` run **internal-only** (no host ports —
-  the dev machine already runs its own postgres :5433 / redis :6379 as host services, so
-  publishing them would conflict), **`web`** — the backend image (`backend/Dockerfile`)
-  whose entrypoint waits for PostgreSQL, runs `manage.py migrate` (only on `web`;
-  `celery` sets `PAWPRINT_MIGRATE=0` so the two never race on a fresh DB), then
-  `python manage.py runserver 0.0.0.0:8000` on **:8000**, **`celery`** — same image
-  running `celery -A config worker -Q flyers,images,default -l info`, and
-  **`frontend`** — `node:24-slim` running `npm run dev -- --host 0.0.0.0` (Vite) on
-  **http://localhost:5173**, with the server-side proxy `PAWPRINT_API_URL=http://web:8000`
-  so `/api`, `/media`, `/ws` reach the `web` service inside the compose network. Dev email
-  goes to the **host** mailpit (`EMAIL_HOST=host.docker.internal:1025` via
-  `extra_hosts: host-gateway`; on a machine without one:
-  `COMPOSE_EMAIL_HOST=mailpit docker compose --profile mailpit up` for a self-contained
-  mailpit). Secrets come from the root `.env` (`env_file`); compose overrides
-  `POSTGRES_HOST`/`REDIS_URL`/`EMAIL_HOST`/`YOLO_MODEL_PATH` with in-network values. The
-  vision weights are **baked into the backend image at build time** by
-  `backend/scripts/download_weights.sh` into `/opt/weights` (direct download,
-  sha256-pinned, **no Hugging Face token** — see §8), so the `./backend` live-reload bind
-  mount never shadows them; the ultralytics CLIP git package is baked in too.
-  Host-only fallback (no Docker) is still documented in `.env.example`:
-  local PostgreSQL 16 on **127.0.0.1:5433**, valkey on **127.0.0.1:6379**, mailpit,
-  `python manage.py runserver 8000` + `celery -A config worker ...` + `npm run dev`.
-  Private media is a named Docker volume shared by `web` and `celery`
-  (`privatemedia:/app/backend/private`), so uploads survive container recreation; set
-  `PRIVATE_STORAGE_ROOT` on both services if you move it. Host-side
-  `python manage.py ...` auto-loads the root `.env` via python-dotenv (real env vars
-  always win over it). The application uses Redis for Channels and Celery and stores
-  private media under `backend/private`; test-only settings and test media roots have
-  been removed.
+  `pyproject.toml` main deps; Chromium installed on the host with
+  `python -m playwright install chromium`) for the A4@300dpi PNG; Pillow thumbnails.
+  On Windows, WeasyPrint additionally needs the Pango/GTK system libraries (install the
+  GTK3 runtime or run the backend in WSL2); the Playwright PNG export works without them.
+- **Infra**: **local-only, no Docker** — PostgreSQL 16, Redis and Mailpit run as host
+  services (Linux defaults **127.0.0.1:5433**, **127.0.0.1:6379**, **127.0.0.1:1025**;
+  Windows uses the PostgreSQL installer's **127.0.0.1:5432** — see the README "On
+  Windows" section and `backend/.env.example`). Backend dependencies install with
+  **`uv sync --extra dev`** into `backend/.venv`; the lockfile is generated locally
+  (`uv lock`, git-ignored — no committed `uv.lock`, so dependency PRs never conflict on
+  it; after changing `pyproject.toml` just run `uv lock`). CPU-only torch
+  via `[tool.uv.sources]`, and the `clip` git package ultralytics imports at runtime is
+  declared directly in `pyproject.toml`. Three local processes: `python manage.py runserver 8000` (API on
+  **http://localhost:8000**), `celery -A config worker -Q flyers,images,default -l info`,
+  and `npm run dev` in `frontend/` (**http://localhost:5173**; Vite proxies `/api`,
+  `/media`, `/private-media`, `/ws` to `PAWPRINT_API_URL`, default
+  `http://127.0.0.1:8000`). Dev email goes to the local mailpit (`EMAIL_HOST=127.0.0.1:1025`,
+  UI :8025). Secrets come from **`backend/.env`**, auto-loaded by `config/settings.py`
+  via python-dotenv (real env vars always win over it) — `cp backend/.env.example
+  backend/.env` to start. The vision weights are downloaded on the host by
+  `backend/scripts/download_weights.sh` (direct download, sha256-pinned, **no Hugging
+  Face token** — see §8) into `backend/yolov8s-worldv2.pt` and `weights/clip/ViT-B-32.pt`.
+  The application uses Redis for Channels and Celery and stores private media under
+  `backend/private` (`PRIVATE_STORAGE_ROOT`, outside the web root — no shared volume
+  needed when web and celery are two host processes); test-only settings and test media
+  roots have been removed.
 - **CI**: GitHub Actions (`.github/workflows/ci.yml`) runs backend lint (`ruff` + `mypy`)
   and frontend type-check/build (`npm run lint` + `npm run build`) on pushes and pull
   requests. Automated test suites and test reporting jobs have been removed.
@@ -354,9 +349,9 @@ exactly rather than silently rewriting a password.
   Hugging Face download or token**: `backend/scripts/download_weights.sh` fetches
   `yolov8s-worldv2.pt` directly from the `ultralytics/assets` GitHub release and
   `ViT-B-32.pt` from OpenAI's public blob, both verified against pinned sha256 checksums.
-  The script runs at backend Docker-image build time (weights baked in) and can be run
-  standalone on the host. `HF_HUB_OFFLINE=1` + `TRANSFORMERS_OFFLINE=1` (set in `.env` /
-  the image / compose) guarantee no library ever phones home to Hugging Face — this
+  Run it once on the host (on Windows, from Git Bash). `HF_HUB_OFFLINE=1` +
+  `TRANSFORMERS_OFFLINE=1` (set in `backend/.env`) guarantee no library ever phones home
+  to Hugging Face — this
   supersedes the HF_TOKEN note in the Phase 35 log entry. The lost/found photo-matching
   feature (MegaDescriptor re-ID via timm) was removed in Phase 39.
 - **Pass**: EXIF stripped via Pillow, thumbnail generated, saved privately as
@@ -397,18 +392,28 @@ exactly rather than silently rewriting a password.
 ## 9. Cross-Cutting Infrastructure
 
 - **Background work**: Celery routes only `flyers` (A4 flyer asset generation) and `images`
-  (deferred image work); `docker-compose.yml` runs one worker for both queues with Redis as
-  the broker. Tests use eager Celery execution.
+  (deferred image work); one local worker covers all queues
+  (`celery -A config worker -Q flyers,images,default`) with Redis as the broker.
+  Tests use eager Celery execution.
 - **Private media**: pet photos, thumbnails, A4 exports and avatars are stripped of EXIF
   data where applicable, stored under `PRIVATE_STORAGE_ROOT` with `0600`/`0700` permissions,
   and exposed only through short-lived HMAC-signed URLs. Replaced avatars and overwritten
   objects are deleted/replaced atomically; the old object is removed best-effort. Existing
   Cloudinary-era rows still carry their old keys — those objects must be re-uploaded (or
-  backfilled) because bytes never existed locally.
+  backfilled) because bytes never existed locally. Two guards keep local storage healthy:
+  a startup system check (`apps/common/checks.py`, `common.E001`) fails `manage.py
+  check`/`runserver` loudly when `PRIVATE_STORAGE_ROOT` is not writable by the current
+  user (the old failure mode was a silent 502 "Photo storage is temporarily unavailable"
+  on upload — e.g. a root-owned `backend/private` left over from the Docker volume), and
+  the one-time `python manage.py backfill_private_media [--source DIR]` command copies
+  DB-referenced objects missing from the private root out of an old media root (default
+  `backend/.test-media`) and re-keys legacy `pets/photos/{user}/{uuid}.jpg` rows to the
+  current `flyers/{user}/{category}/{uuid}.jpg` layout (updating `Pet.photo_path` /
+  `PetPhoto.photo_path`).
 - **QR distribution**: the print sheet renders an SVG QR (`QrImage`), while the Share menu
   renders a downloadable PNG, attaches it to the native Web Share sheet where supported, and
   pre-fills social share intents. No third-party transaction or webhook credentials remain in
-  `.env.example`, CI, or the Docker compose services.
+  `backend/.env.example` or CI.
 - **Schema drift**: cleanup migrations drop the retired reward and webhook tables plus their
   stale `django_migrations` records while preserving earlier migration history. `schema.yml`
   and `src/lib/api/schema.d.ts` are regenerated from the remaining API surface.
@@ -513,8 +518,10 @@ exactly rather than silently rewriting a password.
   QR codes rendered as SVG data-URLs (`src/components/QrImage.tsx`) and as shareable/downloadable PNGs via the `qrcode` package (`src/lib/share.ts`, used by the Share menu's QR modal and Web Share file attachment).
   `@media print` fallback (`@page { size: A4 }`, hidden `.no-print` chrome, flat `.flyer-sheet`);
   the primary A4 output is the generated PDF, so there is no browser Print or PNG button.
-- Dev proxy: Vite proxies `/api`, `/media`, `/ws` to the backend; the origin is env-driven
-  (`PAWPRINT_API_URL`, default `http://127.0.0.1:8000`).
+- Dev proxy: Vite proxies `/api`, `/media`, `/private-media`, `/ws` to the backend; the
+  origin is env-driven (`PAWPRINT_API_URL` in `frontend/.env`, template
+  `frontend/.env.example`, default `http://127.0.0.1:8000`; `vite.config.ts` reads it via
+  `loadEnv`, real env vars win).
 - Visual system per the `taste` skill: one type scale, one card recipe, equal edges,
   tactile hover/press, skeleton/empty/error states, dual palette (emergency crimson/amber vs
   outreach sage/teal/terracotta). The photo uploader uses a fixed 380px desktop rectangle (360px
@@ -581,11 +588,10 @@ selection target, and the phone toolbar/grid/action rules). A follow-up desktop-
 `npm test` to 18/18. Verified
 `npm run lint`, `npm run build`, `npm test` and `npm run docs:pdf` after the change.
 
-Container shell scripts are verified separately: `.gitattributes` pins `*.sh` to LF so a Windows
-checkout (`core.autocrlf=true`) cannot put CRLF into the Docker build context, and
-`backend/Dockerfile` strips any remaining CR before running the weight download or installing the
-entrypoint. Check with `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script
-inside a Linux shell.
+Shell scripts are verified separately: `.gitattributes` pins `*.sh` to LF so a Windows
+checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would reject
+(`set: illegal option -`) — on Windows run them from Git Bash. Check with
+`git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
 
@@ -1744,3 +1750,74 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   stay inside the dialog at every width. Added a fifth assertion group to
   `frontend/tests/recently-deleted-card-responsive.test.mjs` (18/18 total). Verified `npm run lint`,
   `npm run build`, `npm test`.
+- **Phase 61** — Docker removed; the project now runs **fully local**. Deleted
+  `docker-compose.yml`, `.dockerignore`, `backend/Dockerfile`,
+  `backend/docker-entrypoint.sh`, `frontend/Dockerfile` and `frontend/.dockerignore`.
+  The root `.env` / `.env.example` moved to **`backend/.env`** / **`backend/.env.example`**
+  with local-only values (PostgreSQL `127.0.0.1:5433`, Redis `127.0.0.1:6379`, mailpit
+  `127.0.0.1:1025` — no compose service names or overrides), and `config/settings.py`
+  now loads `backend/.env` via python-dotenv instead of the root `.env`
+  (`load_dotenv(BASE_DIR / ".env")`). README rewritten with local setup instructions;
+  §2 infra rewritten, §8/§9/§11 docker references cleaned, `download_weights.sh` comment
+  updated. Verified: `ruff check` on changed files, `python manage.py check` (loads
+  `backend/.env`), `sh -n download_weights.sh`. Committed.
+- **Phase 62** — Backend dependencies now install with **uv** instead of `uv venv` +
+  `uv pip install`/pip. `uv sync --extra dev` installs into the **existing
+  `backend/.venv`** (verified with `--dry-run`: "Would use project environment at:
+  .venv"; run `uv lock` after changing `pyproject.toml`). The `clip` package
+  ultralytics' `build_text_model` imports at runtime — previously baked into the Docker
+  image — is declared directly in `pyproject.toml`
+  (`clip @ git+https://github.com/ultralytics/CLIP.git`) so `uv sync` installs it
+  reproducibly instead of relying on a runtime pip self-install. README,
+  `backend/.env.example` and `.github/workflows/ci.yml` updated to `uv sync --extra dev`.
+  Verified: `uv sync --extra dev --dry-run`, `python manage.py check`. Committed.
+  *(Superseded by Phase 65 — the lockfile is no longer committed.)*
+- **Phase 63** — **Windows setup instructions** added: new "On Windows" section in the
+  README (winget installs for Git/Python 3.12/Node LTS/PostgreSQL 16/uv, Memurai as the
+  Redis-compatible service on 6379 or WSL, `mailpit.exe` from the GitHub releases since it
+  has no winget package, `POSTGRES_PORT=5432` for the Windows PostgreSQL default,
+  `Copy-Item` for the env file, Git Bash for `sh backend/scripts/download_weights.sh`,
+  `.venv\Scripts\python.exe` / `.venv\Scripts\celery.exe` paths, and a note that WeasyPrint
+  A4 **PDF** export needs the Pango/GTK3 system libraries on Windows — install the GTK3
+  runtime or run the backend in WSL2; the Playwright PNG export works without them).
+  `backend/.env.example` header mirrors the same commands and points Windows users at the
+  README section. Committed.
+- **Phase 64** — The frontend got its own env file: new **`frontend/.env.example`** (copied
+  to `frontend/.env`) holds `PAWPRINT_API_URL`, and `vite.config.ts` now reads it with
+  Vite's `loadEnv` (default `http://127.0.0.1:8000`), so env config lives in exactly two
+  places — `backend/.env` (API/worker, loaded by python-dotenv) and `frontend/.env` (Vite
+  proxy) — and no root `.env` exists. README "App setup" copies both templates and the
+  project map/gitignore notes the per-app env files; §10 dev-proxy line updated. Verified
+  `npm run lint`, `npm run build`; docs PDF regenerated. Committed.
+- **Phase 65** — **No committed `backend/uv.lock` anymore.** The lockfile is now
+  git-ignored (`backend/uv.lock` in `.gitignore`) and generated locally — `uv lock` in
+  `backend/`, or implicitly by `uv sync --extra dev` — so a PR that adds a dependency
+  never conflicts on the lockfile. README "App setup", `backend/.env.example`,
+  `pyproject.toml` comments, CI (`uv sync --extra dev` instead of `--locked`) and §2
+  updated to document "how to get the uv.lock" instead of shipping it; Phase 62 marked
+  superseded. The existing local `backend/uv.lock` was removed from the index only —
+  the file stays on disk. Verified `python manage.py check`, `ruff check config`,
+  `npm run docs:pdf`. Committed.
+- **Phase 66** — Fixed the conflicting `flyers` migration graph: two branches had split
+  off `0004_remove_reward_fields` (`0005_flyer_deleted_at` from the Recently Deleted PR
+  vs. the design-fields `0005 → 0006 → 0007` chain), so `manage.py migrate` failed with
+  "multiple leaf nodes". Added the standard empty merge migration
+  `0008_merge_20261128_2011` depending on both leaves. Verified
+  `makemigrations --check --dry-run` (no changes detected), `migrate --plan`, and a real
+  `migrate` run (`Applying flyers.0008_merge_20261128_2011... OK`), `ruff check` on the
+  migrations. Committed.
+- **Phase 67** — Fixed local photo storage end to end. Root cause of the 502 "Photo
+  storage is temporarily unavailable": `backend/private` was still **root-owned** from
+  the Docker volume, so the dev server (running as the user) could not `chmod`/write it
+  and every upload raised `StorageUnavailableError`. The stale root-owned dir was moved
+  aside (`.private-root-owned`, git-ignored) and a fresh `0700` user-owned `private/`
+  created; a new startup system check (`common.E001` in `apps/common/checks.py`) now
+  fails `manage.py check` loudly when the private root is not writable. The 404s on
+  `/private-media/pets/photos/...` were old-layout keys whose bytes only existed under
+  `backend/.test-media`: new management command `backfill_private_media` copied all
+  DB-referenced objects into the private root and re-keyed 13 legacy
+  `pets/photos/{user}/{uuid}.jpg` rows to `flyers/{user}/{category}/{uuid}.jpg`
+  (category from the pet's flyer mode), verified by a signed-URL GET returning 200.
+  Rows whose bytes exist nowhere (25) still 404 until the photo is re-uploaded.
+  Verified: upload → `0600` file, signed GET 200, unsigned GET 404, command idempotent
+  on re-run, `ruff check`/`mypy apps/common` clean, `manage.py check` green. Committed.

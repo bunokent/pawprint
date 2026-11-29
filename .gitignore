@@ -26,6 +26,7 @@ media/
 staticfiles/
 backend/.test-media/
 backend/private/
+backend/.private-root-owned/
 backend/yolov8n.pt
 backend/yolov8s-worldv2.pt
 /weights/
@@ -35,10 +36,17 @@ frontend/test-results/
 frontend/playwright-report/
 *.tsbuildinfo
 
-# Env
+# Env — backend/.env and frontend/.env (templates: backend/.env.example, frontend/.env.example)
 .env
 .env.local
+
+# Local-only uv lockfile — deliberately NOT committed: it is generated with
+# `uv lock` / `uv sync` in backend/ so PRs that add dependencies never conflict on it.
+backend/uv.lock
 
 # OS
 .DS_Store
 backend/weights/
+
+# IDE
+.idea/
