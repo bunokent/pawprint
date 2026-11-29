@@ -47,11 +47,12 @@ def photo_for_export(path: str) -> str:
 
 
 def render_flyer_html(flyer, design: str = "classic") -> str:  # noqa: ANN001
+    mode_slug = "outreach" if flyer.mode == "outreach" else "emergency"
     template_map = {
-        "classic": "flyers/outreach.html" if flyer.mode == "outreach" else "flyers/emergency.html",
-        "modern": "flyers/outreach_modern.html" if flyer.mode == "outreach" else "flyers/emergency_modern.html",
-        "minimalist": "flyers/outreach_minimalist.html" if flyer.mode == "outreach" else "flyers/emergency_minimalist.html",
-        "vibrant": "flyers/outreach_vibrant.html" if flyer.mode == "outreach" else "flyers/emergency_vibrant.html",
+        "classic": f"flyers/{mode_slug}.html",
+        "modern": f"flyers/{mode_slug}_modern.html",
+        "minimalist": f"flyers/{mode_slug}_minimalist.html",
+        "vibrant": f"flyers/{mode_slug}_vibrant.html",
     }
     template = template_map.get(design, template_map["classic"])
     target = flyer.qr_target_value or QrService.target_url(str(flyer.pk), settings.FRONTEND_BASE_URL)

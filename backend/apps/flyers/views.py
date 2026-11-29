@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from django.http import HttpResponse
 
+from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -169,14 +169,15 @@ class FlyerExportView(APIView):
 
     permission_classes = [AllowAny]
 
-    def post(self, request: Request, pk: uuid.UUID) -> Response:
+    def post(self, request: Request, pk: uuid.UUID) -> Response | HttpResponse:
         flyer = get_flyer_by_id(pk)
         if flyer is None:
             return Response(
                 {"error": {"code": "not_found", "message": "Flyer not found."}}, status=404
             )
 
-        design = request.data.get("design", "classic")
+        data = request.data if isinstance(request.data, dict) else {}
+        design: str = data.get("design", "classic")
         if design not in dict(Flyer.Design.choices):
             design = "classic"
 
