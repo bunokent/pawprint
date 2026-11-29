@@ -39,6 +39,13 @@ frontend/playwright-report/
 .env
 .env.local
 
+# Local-only uv lockfile — deliberately NOT committed: it is generated with
+# `uv lock` / `uv sync` in backend/ so PRs that add dependencies never conflict on it.
+backend/uv.lock
+
 # OS
 .DS_Store
 backend/weights/
+
+# IDE
+.idea/

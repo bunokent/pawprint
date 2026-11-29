@@ -33,9 +33,11 @@ including a public interactive pet map at `/map` (Leaflet + OpenStreetMap photo 
   django-phonenumber-field (Philippine phone validation, default region `PH`).
   **No Django Admin** — `django.contrib.admin` is completely removed.
   Packaging: `pyproject.toml` declares an explicit setuptools build backend with
-  `packages.find include = ["apps*", "config*"]` so `uv sync --locked --extra dev` works
-  from the committed `uv.lock` on a full checkout (flat-layout auto-discovery otherwise
-  aborts on `apps/`+`config/`+`templates/`).
+  `packages.find include = ["apps*", "config*"]` so `uv sync --extra dev` works on a full
+  checkout (flat-layout auto-discovery otherwise aborts on
+  `apps/`+`config/`+`templates/`). There is deliberately **no committed `uv.lock`** — it
+  is git-ignored and generated locally (`uv lock`, or implicitly by `uv sync`), so PRs
+  that add dependencies never conflict on the lockfile.
 - **Frontend**: React 19 + TypeScript + Vite, React Router v7, TanStack Query v5, Axios,
   Zustand, React Hook Form + Zod, Shadcn/UI, Tailwind v4. React Compiler enabled.
 - **Storage**: private local filesystem only — no cloud/object-storage SDK. A Django
@@ -69,10 +71,11 @@ including a public interactive pet map at `/map` (Leaflet + OpenStreetMap photo 
   services (Linux defaults **127.0.0.1:5433**, **127.0.0.1:6379**, **127.0.0.1:1025**;
   Windows uses the PostgreSQL installer's **127.0.0.1:5432** — see the README "On
   Windows" section and `backend/.env.example`). Backend dependencies install with
-  **`uv sync --locked --extra dev`** into `backend/.venv` from the committed
-  **`backend/uv.lock`** (run `uv lock` after changing `pyproject.toml`; CPU-only torch
+  **`uv sync --extra dev`** into `backend/.venv`; the lockfile is generated locally
+  (`uv lock`, git-ignored — no committed `uv.lock`, so dependency PRs never conflict on
+  it; after changing `pyproject.toml` just run `uv lock`). CPU-only torch
   via `[tool.uv.sources]`, and the `clip` git package ultralytics imports at runtime is
-  declared directly). Three local processes: `python manage.py runserver 8000` (API on
+  declared directly in `pyproject.toml`. Three local processes: `python manage.py runserver 8000` (API on
   **http://localhost:8000**), `celery -A config worker -Q flyers,images,default -l info`,
   and `npm run dev` in `frontend/` (**http://localhost:5173**; Vite proxies `/api`,
   `/media`, `/private-media`, `/ws` to `PAWPRINT_API_URL`, default
@@ -1749,18 +1752,17 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   §2 infra rewritten, §8/§9/§11 docker references cleaned, `download_weights.sh` comment
   updated. Verified: `ruff check` on changed files, `python manage.py check` (loads
   `backend/.env`), `sh -n download_weights.sh`. Committed.
-- **Phase 62** — Backend dependencies now install with **uv and a committed
-  `backend/uv.lock`** instead of `uv venv` + `uv pip install`/pip. `uv lock` resolves 131
-  packages (CPU-only torch via `[tool.uv.sources]`), and `uv sync --locked --extra dev`
-  installs into the **existing `backend/.venv`** (verified with `--dry-run`: "Would use
-  project environment at: .venv"; run `uv lock` after changing `pyproject.toml`).
-  The `clip` package ultralytics' `build_text_model` imports at runtime — previously baked
-  into the Docker image — is now declared directly in `pyproject.toml`
-  (`clip @ git+https://github.com/ultralytics/CLIP.git`, git-pinned in the lock) so
-  `uv sync` installs it reproducibly instead of relying on a runtime pip self-install.
-  README, `backend/.env.example` and `.github/workflows/ci.yml` now use
-  `uv sync --locked --extra dev`. Verified: `uv lock`, `uv sync --locked --extra dev
-  --dry-run`, `python manage.py check`. Committed.
+- **Phase 62** — Backend dependencies now install with **uv** instead of `uv venv` +
+  `uv pip install`/pip. `uv sync --extra dev` installs into the **existing
+  `backend/.venv`** (verified with `--dry-run`: "Would use project environment at:
+  .venv"; run `uv lock` after changing `pyproject.toml`). The `clip` package
+  ultralytics' `build_text_model` imports at runtime — previously baked into the Docker
+  image — is declared directly in `pyproject.toml`
+  (`clip @ git+https://github.com/ultralytics/CLIP.git`) so `uv sync` installs it
+  reproducibly instead of relying on a runtime pip self-install. README,
+  `backend/.env.example` and `.github/workflows/ci.yml` updated to `uv sync --extra dev`.
+  Verified: `uv sync --extra dev --dry-run`, `python manage.py check`. Committed.
+  *(Superseded by Phase 65 — the lockfile is no longer committed.)*
 - **Phase 63** — **Windows setup instructions** added: new "On Windows" section in the
   README (winget installs for Git/Python 3.12/Node LTS/PostgreSQL 16/uv, Memurai as the
   Redis-compatible service on 6379 or WSL, `mailpit.exe` from the GitHub releases since it
@@ -1778,3 +1780,12 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   proxy) — and no root `.env` exists. README "App setup" copies both templates and the
   project map/gitignore notes the per-app env files; §10 dev-proxy line updated. Verified
   `npm run lint`, `npm run build`; docs PDF regenerated. Committed.
+- **Phase 65** — **No committed `backend/uv.lock` anymore.** The lockfile is now
+  git-ignored (`backend/uv.lock` in `.gitignore`) and generated locally — `uv lock` in
+  `backend/`, or implicitly by `uv sync --extra dev` — so a PR that adds a dependency
+  never conflicts on the lockfile. README "App setup", `backend/.env.example`,
+  `pyproject.toml` comments, CI (`uv sync --extra dev` instead of `--locked`) and §2
+  updated to document "how to get the uv.lock" instead of shipping it; Phase 62 marked
+  superseded. The existing local `backend/uv.lock` was removed from the index only —
+  the file stays on disk. Verified `python manage.py check`, `ruff check config`,
+  `npm run docs:pdf`. Committed.

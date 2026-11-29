@@ -47,8 +47,10 @@ dev = [
 
 # Explicit package discovery so `uv sync` / `pip install .` succeeds on a full
 # checkout (flat-layout auto-discovery otherwise aborts on apps/ + config/ + templates/).
-# Dependencies are locked in the committed uv.lock: run `uv lock` after changing this file,
-# then `uv sync --locked --extra dev` (installs into the existing .venv).
+# There is deliberately NO committed uv.lock: it is git-ignored and generated locally
+# (`uv lock`, or implicitly by `uv sync`) so PRs that add dependencies never conflict
+# on the lockfile. After changing the deps below run `uv lock` in backend/, then
+# `uv sync --extra dev` (installs into the existing .venv).
 [tool.setuptools.packages.find]
 include = ["apps*", "config*"]
 

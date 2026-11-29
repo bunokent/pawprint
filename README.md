@@ -99,8 +99,10 @@ Start the three processes (each in its own terminal):
 
 ```bash
 cd backend
-uv sync --locked --extra dev    # installs into the existing .venv from the committed uv.lock
-                                # (run `uv lock` in backend/ after changing pyproject.toml)
+uv sync --extra dev             # resolves the dependencies, writes a LOCAL backend/uv.lock
+                                # (git-ignored on purpose — a committed lockfile would conflict
+                                # whenever another PR adds a dependency; just run `uv lock` in
+                                # backend/ after changing pyproject.toml) and installs into .venv
 .venv/bin/python -m playwright install chromium                  # A4 PNG flyer export
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver 8000                        # API
@@ -154,14 +156,14 @@ OpenStreetMap-based services power location search and the public map.
 | Data and jobs | PostgreSQL 16, Redis 7, Celery, Django Channels |
 | Pet photos | YOLO-World, CLIP, Pillow, private local storage |
 | Maps and exports | Leaflet, Nominatim, WeasyPrint, Playwright, QR codes |
-| Local development | uv + committed `uv.lock`, npm, GitHub Actions (Linux, Windows, macOS) |
+| Local development | uv (local, git-ignored `uv.lock` — see App setup), npm, GitHub Actions (Linux, Windows, macOS) |
 
 Frontend API types are generated from the backend OpenAPI schema.
 
 ## Project map
 
 ```text
-backend/                 Django API, domain apps, vision services, .env / .env.example / uv.lock, flyer templates
+backend/                 Django API, domain apps, vision services, .env / .env.example, flyer templates
 frontend/                React application and Vite configuration
 docs/DOCUMENTATION.md    Product, architecture, and operating guide
 ```

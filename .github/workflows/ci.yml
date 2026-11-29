@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - name: Install dependencies
-        run: cd backend && uv sync --locked --extra dev
+        run: cd backend && uv sync --extra dev
       - name: ruff
         run: cd backend && .venv/bin/ruff check .
       - name: mypy
