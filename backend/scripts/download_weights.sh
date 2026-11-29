@@ -5,8 +5,7 @@
 #   - CLIP ViT-B/32 weights  -> OpenAI's public Azure blob (the URL path IS the sha256)
 # Both files are verified against pinned sha256 checksums after download.
 #
-# Usage:  sh backend/scripts/download_weights.sh
-# (also runs inside the backend Docker image at build time)
+# Usage:  sh backend/scripts/download_weights.sh   (on Windows: run it from Git Bash)
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"

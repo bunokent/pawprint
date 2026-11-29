@@ -13,10 +13,10 @@ except ImportError:  # pragma: no cover — python-dotenv not installed
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Host-side convenience: `python manage.py ...` picks up the root .env automatically.
-# Real environment variables always win — load_dotenv never overrides existing vars.
+# Local-only convenience: `python manage.py ...` / celery pick up backend/.env
+# automatically. Real environment variables always win — load_dotenv never overrides.
 if load_dotenv is not None:
-    load_dotenv(BASE_DIR.parent / ".env")
+    load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-secret-key-change-me")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
@@ -85,7 +85,7 @@ TEMPLATES = [
 ]
 
 # ---------------------------------------------------------------------------
-# Database — local PostgreSQL cluster (127.0.0.1:5433 by default, see .env.example)
+# Database — local PostgreSQL (127.0.0.1:5433 by default on Linux, see backend/.env.example)
 # ---------------------------------------------------------------------------
 DATABASES = {
     "default": {
