@@ -26,6 +26,7 @@ media/
 staticfiles/
 backend/.test-media/
 backend/private/
+backend/.private-root-owned/
 backend/yolov8n.pt
 backend/yolov8s-worldv2.pt
 /weights/

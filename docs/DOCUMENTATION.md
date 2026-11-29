@@ -400,7 +400,16 @@ exactly rather than silently rewriting a password.
   and exposed only through short-lived HMAC-signed URLs. Replaced avatars and overwritten
   objects are deleted/replaced atomically; the old object is removed best-effort. Existing
   Cloudinary-era rows still carry their old keys — those objects must be re-uploaded (or
-  backfilled) because bytes never existed locally.
+  backfilled) because bytes never existed locally. Two guards keep local storage healthy:
+  a startup system check (`apps/common/checks.py`, `common.E001`) fails `manage.py
+  check`/`runserver` loudly when `PRIVATE_STORAGE_ROOT` is not writable by the current
+  user (the old failure mode was a silent 502 "Photo storage is temporarily unavailable"
+  on upload — e.g. a root-owned `backend/private` left over from the Docker volume), and
+  the one-time `python manage.py backfill_private_media [--source DIR]` command copies
+  DB-referenced objects missing from the private root out of an old media root (default
+  `backend/.test-media`) and re-keys legacy `pets/photos/{user}/{uuid}.jpg` rows to the
+  current `flyers/{user}/{category}/{uuid}.jpg` layout (updating `Pet.photo_path` /
+  `PetPhoto.photo_path`).
 - **QR distribution**: the print sheet renders an SVG QR (`QrImage`), while the Share menu
   renders a downloadable PNG, attaches it to the native Web Share sheet where supported, and
   pre-fills social share intents. No third-party transaction or webhook credentials remain in
@@ -1797,3 +1806,18 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   `makemigrations --check --dry-run` (no changes detected), `migrate --plan`, and a real
   `migrate` run (`Applying flyers.0008_merge_20261128_2011... OK`), `ruff check` on the
   migrations. Committed.
+- **Phase 67** — Fixed local photo storage end to end. Root cause of the 502 "Photo
+  storage is temporarily unavailable": `backend/private` was still **root-owned** from
+  the Docker volume, so the dev server (running as the user) could not `chmod`/write it
+  and every upload raised `StorageUnavailableError`. The stale root-owned dir was moved
+  aside (`.private-root-owned`, git-ignored) and a fresh `0700` user-owned `private/`
+  created; a new startup system check (`common.E001` in `apps/common/checks.py`) now
+  fails `manage.py check` loudly when the private root is not writable. The 404s on
+  `/private-media/pets/photos/...` were old-layout keys whose bytes only existed under
+  `backend/.test-media`: new management command `backfill_private_media` copied all
+  DB-referenced objects into the private root and re-keyed 13 legacy
+  `pets/photos/{user}/{uuid}.jpg` rows to `flyers/{user}/{category}/{uuid}.jpg`
+  (category from the pet's flyer mode), verified by a signed-URL GET returning 200.
+  Rows whose bytes exist nowhere (25) still 404 until the photo is re-uploaded.
+  Verified: upload → `0600` file, signed GET 200, unsigned GET 404, command idempotent
+  on re-run, `ruff check`/`mypy apps/common` clean, `manage.py check` green. Committed.
