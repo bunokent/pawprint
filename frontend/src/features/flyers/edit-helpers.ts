@@ -9,20 +9,35 @@ export function isFlyerOwner(
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** ISO timestamp → the local `YYYY-MM-DDTHH:mm` value a datetime-local input needs. */
-export function toDateTimeLocal(value: string | null | undefined): string {
+/** ISO timestamp → the local `YYYY-MM-DD` value a date input needs. */
+export function toDateInput(value: string | null | undefined): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** datetime-local value → ISO timestamp; blank/invalid values become null. */
-export function toIsoDateTime(value: string | null | undefined): string | null {
+/**
+ * date input value (`YYYY-MM-DD`) → ISO timestamp at local midnight;
+ * blank/invalid values become null so the API stores only the calendar day.
+ */
+export function toIsoDate(value: string | null | undefined): string | null {
   if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  const parts = DATE_ONLY.exec(value);
+  if (!parts) return null;
+  const [year, month, day] = parts.slice(1).map(Number);
+  const date = new Date(year, month - 1, day);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date.toISOString();
 }
 
 /** API tag array → the comma-separated text used by the pet form inputs. */

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Mode } from "@/features/flyers/api";
-import { dateTimeLocalSchema, emailSchema, phoneSchema } from "@/lib/validation";
+import { dateInputSchema, emailSchema, phoneSchema } from "@/lib/validation";
 
 /**
  * Flyer details schema — lost/found flyers need a location and a real, non-future
@@ -17,9 +17,9 @@ export function flyerSchemaFor(mode: Mode) {
     last_seen_location: needsWhereAndWhen
       ? location.min(1, mode === "found" ? "Add the location where you found the pet." : "Add where you last saw the pet.")
       : location.optional().or(z.literal("")),
-    last_seen_date: dateTimeLocalSchema(
+    last_seen_date: dateInputSchema(
       needsWhereAndWhen
-        ? mode === "found" ? "Add the date and time you found the pet." : "Add the last seen date and time."
+        ? mode === "found" ? "Add the date you found the pet." : "Add the last seen date."
         : undefined,
     ),
     distinctive_markings: z.string().trim().max(1000, "Keep the description under 1000 characters.").optional().or(z.literal("")),
