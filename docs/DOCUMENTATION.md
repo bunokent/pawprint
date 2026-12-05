@@ -546,6 +546,8 @@ exactly rather than silently rewriting a password.
   and progress semantics, and reduced-motion fallbacks. Its preview prefers a fresh blob URL, then
   the full signed photo URL, then the thumbnail: the thumbnail is produced asynchronously by Celery,
   so using it first made a just-uploaded photo briefly show "Could not load photo" until a reload.
+  The processing status card uses the shared surface/line tokens rather than a light-only paper
+  fill, so its title, progress track and step markers stay legible in dark mode too.
 - Responsive system (`src/index.css` + `components/layout/AppShell.tsx`): every route shares one
   fluid type scale, a 24px phone gutter (`.wrap`), section rhythm (`.page-section`, `.section-head`),
   card/filter/map/modal grids, and a single rule set for 44px tap targets. On phones the compact
@@ -565,8 +567,8 @@ static and build checks (`ruff check .` and `mypy apps` in `backend/`, plus `npm
 and `npm run build` in `frontend/`) plus two targeted suites: `npm test` in `frontend/`
 compiles and checks the pure flyer-edit helpers (6 tests for owner matching, `date`
 conversion, tag text, the required photo and resolved-flyer editability) and runs
-source-contract tests for the map stack, responsive cards, share menu and the location
-picker's current-location default (29 tests), and
+source-contract tests for the map stack, responsive cards, share menu, the location
+picker's current-location default and the photo-check card's dark-mode tokens (31 tests), and
 `python -m unittest apps.flyers.test_photo_keys apps.flyers.test_edit_rules` in `backend/` checks
 the pure replacement-photo key, found-name, required-photo and resolved-flyer rules (12 tests).
 GitHub Actions runs the static/build checks on pushes and pull requests.
@@ -624,6 +626,15 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
 `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
+
+- **The photo-check card is readable in dark mode** — The "Saving securely" processing card was
+  painted with a hard-coded light paper fill and a white border while its title used the theme
+  ink token, so in dark mode the near-white text sat on a near-white card, and the progress track
+  and 4-step row faded out. The card now uses the shared `--color-surface` + `--color-line` recipe,
+  the progress track uses `--color-line`, and the completed-step check uses `--color-paper` against
+  the sage fill. `frontend/tests/photo-upload-dark-mode.test.mjs` pins the theme-token contract and
+  rejects hard-coded light surfaces; `npm test` is 31/31. Verified with `npm run lint`,
+  `npm run build` and `npm run docs:pdf`. Committed.
 
 - **An empty location now defaults to the current position** — `LocationPicker` requests one
   `navigator.geolocation.getCurrentPosition` fix when the address is empty and no saved pin is
