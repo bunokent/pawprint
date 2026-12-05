@@ -903,9 +903,9 @@ html[data-theme="dark"] .leaflet-control-attribution a { color: #a3d1bd; }
   z-index: 2;
   width: min(470px, 100%);
   padding: 20px;
-  border: 1px solid rgb(255 255 255 / 0.5);
+  border: 1px solid var(--color-line);
   border-radius: 16px;
-  background: rgb(255 253 248 / 0.96);
+  background: var(--color-surface);
   box-shadow: var(--shadow-lift);
 }
 .photo-upload__status-heading { display: flex; align-items: flex-start; gap: 12px; }
@@ -914,7 +914,7 @@ html[data-theme="dark"] .leaflet-control-attribution a { color: #a3d1bd; }
 .photo-upload__status-title { margin: 0; color: var(--color-ink); font-size: 17px; font-weight: 700; line-height: 1.35; }
 .photo-upload__status-detail { margin: 3px 0 0; color: var(--color-muted); font-size: 13px; line-height: 1.45; }
 .photo-upload__progress-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; color: var(--color-muted); font-size: 12px; font-weight: 600; }
-.photo-upload__progress { height: 8px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: rgb(28 20 16 / 0.1); }
+.photo-upload__progress { height: 8px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--color-line); }
 .photo-upload__progress-fill { display: block; width: 3%; height: 100%; border-radius: inherit; background: var(--color-sage); transition: width 180ms ease; }
 .photo-upload__progress-fill--indeterminate { width: 36%; animation: photo-progress 1.25s ease-in-out infinite; }
 .photo-upload__steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
@@ -923,7 +923,7 @@ html[data-theme="dark"] .leaflet-control-attribution a { color: #a3d1bd; }
 .photo-upload__step--current { color: var(--color-sage-deep); }
 .photo-upload__step--current .photo-upload__step-marker { border-color: var(--color-sage); box-shadow: 0 0 0 3px rgb(47 111 94 / 0.1); color: var(--color-sage-deep); }
 .photo-upload__step--done { color: var(--color-sage-deep); }
-.photo-upload__step--done .photo-upload__step-marker { border-color: var(--color-sage); background: var(--color-sage); color: #fff; }
+.photo-upload__step--done .photo-upload__step-marker { border-color: var(--color-sage); background: var(--color-sage); color: var(--color-paper); }
 @keyframes photo-spin { to { transform: rotate(360deg); } }
 @keyframes photo-scan { 0%, 100% { top: 8%; opacity: 0.4; } 50% { top: 88%; opacity: 1; } }
 @keyframes photo-progress { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
