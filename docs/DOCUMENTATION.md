@@ -501,16 +501,16 @@ exactly rather than silently rewriting a password.
   `leaflet` npm dependency (+ `@types/leaflet`, `leaflet/dist/leaflet.css`), OSM tile-layer
   `createMap`, Nominatim `searchAddress`/`reverseGeocode`, circular photo `divIcon` pins
   (`petPinIcon`) and the draggable teardrop (`createDropMarker`) — no API key. Found mode
-  shows Location found / Date & time found / Description.
+  shows Location found / Date found / Description.
   Auth forms use icon inputs
   (`IconInput` in `components/ui/field.tsx`): a Mail icon on email fields, a Lock icon
   plus an Eye/EyeOff **show/hide password toggle** (a real button with an accessible name
   and `aria-pressed`) on password fields via `PasswordInput`, a User icon on the
   display-name field, and the official multicolor Google "G" brand mark on the
   `GoogleButton` sign-in button.
-- Shared form validation lives in `src/lib/validation.ts`: `datetime-local` values must be real
-  calendar dates and cannot be more than 5 minutes in the future; lost/found modes require
-  location + date/time while adoptable leaves them optional (the UI hides them); emails are
+- Shared form validation lives in `src/lib/validation.ts`: `date` values must be real
+  calendar dates and cannot be later than today; lost/found modes require
+  location + date while adoptable leaves them optional (the UI hides them); emails are
   trimmed before validation; phones accept Philippine mobile/landline shapes with common
   separators (local `0`, `63` or `+63` prefixes) and cap at 32 characters, mirroring the backend's
   django-phonenumber-field rule while the API remains authoritative; ages are whole years 0–50;
@@ -559,7 +559,7 @@ exactly rather than silently rewriting a password.
 Full automated backend and browser test suites have been removed. The repository retains
 static and build checks (`ruff check .` and `mypy apps` in `backend/`, plus `npm run lint`
 and `npm run build` in `frontend/`) plus two targeted suites: `npm test` in `frontend/`
-compiles and checks the pure flyer-edit helpers (6 tests for owner matching, `datetime-local`
+compiles and checks the pure flyer-edit helpers (6 tests for owner matching, `date`
 conversion, tag text, the required photo and resolved-flyer editability), and
 `python -m unittest apps.flyers.test_photo_keys apps.flyers.test_edit_rules` in `backend/` checks
 the pure replacement-photo key, found-name, required-photo and resolved-flyer rules (12 tests).
@@ -618,6 +618,19 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
 `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
+
+- **Last seen / found now records only a calendar date** — The builder wizard and the owner
+  edit form replace the `datetime-local` control with a native `date` field, so users pick a day
+  without a time; labels read **Last seen date** / **Date found**. The shared form schema
+  (`dateInputSchema` in `src/lib/validation.ts`) rejects impossible calendar days and anything
+  later than today, replacing the old 5-minute time tolerance. `toDateInput`/`toIsoDate` in
+  `edit-helpers.ts` convert between the input's `YYYY-MM-DD` and the API's ISO timestamp at local
+  midnight, and both builder create and owner PATCH use them. Saved dates now render date-only on
+  cards, the detail page and map popups via `formatDateOnly`, while `formatDate` stays for
+  created/deleted timestamps. Backend error copy dropped the time wording. Verified with
+  `npm test` (25/25), `npm run lint`, `npm run build`,
+  `python -m unittest apps.flyers.test_photo_keys apps.flyers.test_edit_rules` (12/12),
+  `ruff check .` and `mypy apps`. Committed.
 
 - **The share menu is native-only** — The Facebook, Instagram, X and WhatsApp rows are gone;
   the menu now offers **Share via…** (the OS share sheet), **Copy link** and the **QR code**
@@ -736,7 +749,7 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
   elements valid HTML while preserving the whole-card click. The pencil is rendered only when
   `isFlyerOwner(flyer, user)` matches the API's `creator` id, and it is a 44px tap target pinned to
   the photo corner with hover/press feedback and a print-hidden class. `FlyerEditPage` guards the
-  route again (including before auth hydration), prefills the `datetime-local` value via
+  route again (including before auth hydration), prefills the `date` value via
   `toDateTimeLocal`, restores the saved map pin in `LocationPicker`, reuses the builder's
   `flyerSchemaFor(mode)` validation and submits only flyer fields to the existing owner-protected
   `PATCH /flyers/{id}/edit`. Non-owners see a "You can only edit flyers you created" error; the
@@ -774,9 +787,9 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
   Verified `npm run lint` and `npm run build` (only the pre-existing Zod/comment and chunk-size
   warnings); the PDF was regenerated and all changes were left uncommitted at the user's request.
 
-- **Input validation covers every form** — The builder wizard's last-seen/found date & time is now
-  checked against the calendar and the clock: impossible dates are rejected, future timestamps are
-  rejected beyond a 5-minute skew allowance, and lost/found modes require both a date/time and a
+- **Input validation covers every form** — The builder wizard's last-seen/found date is now
+  checked against the calendar and the clock: impossible dates are rejected, future dates are
+  rejected, and lost/found modes require both a date and a
   location while adoptable leaves them optional because those fields are hidden. Shared Zod helpers
   (`src/lib/validation.ts`) also trim emails, accept 7–15-digit phone numbers with common
   separators (≤32 characters), allow whole-year ages 0–50, cap personality tags at 12 × 40
@@ -1155,7 +1168,7 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
   83 Vitest tests green, `tsc -b` clean.
 - **Phase 25** — Found-pet flow + location picker (frontend; originally Google Maps, see
   Phase 27): third mode button "Found pet" (`?mode=found`; step 3 = Location found /
-  Date & time found / Description, no reward, pet status `found`, `location_lat/lng` sent
+  Date found / Description, no reward, pet status `found`, `location_lat/lng` sent
   on create), `LocationPicker` (`src/components/maps/LocationPicker.tsx`) with draggable
   pin + address autocomplete + reverse-geocoded address; falls back to a plain input under
   the same id (`flyer-loc`) when no map is available, so e2e keeps working. Found labels

@@ -13,7 +13,7 @@ import { ErrorBox, Skeleton } from "@/components/ui/feedback";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { ShareMenu } from "@/components/ShareMenu";
 import { Avatar } from "@/components/Avatar";
-import { formatDate, petDisplayName } from "@/lib/utils";
+import { formatDate, formatDateOnly, petDisplayName } from "@/lib/utils";
 
 export function FlyerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -174,7 +174,7 @@ export function FlyerDetailPage() {
                   <p className="t-label">{emergency ? "Last seen" : "Found at"}</p>
                   <p className="t-body" style={{ fontWeight: 600 }}>
                     {flyer.last_seen_location}
-                    {flyer.last_seen_date ? ` — ${formatDate(flyer.last_seen_date)}` : ""}
+                    {flyer.last_seen_date ? ` — ${formatDateOnly(flyer.last_seen_date)}` : ""}
                   </p>
                 </div>
               )}

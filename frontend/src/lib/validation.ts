@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** `datetime-local` inputs emit `YYYY-MM-DDTHH:mm` (seconds when a step is set). */
-const DATE_TIME_LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+/** Date inputs emit `YYYY-MM-DD`. */
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PHONE_CHARACTERS = /^[+()\d\s.-]+$/;
 // Philippine mobiles are 9XX XXXXXXX; landlines use area code 2 or 3X–8X.
 // Both may be typed with 0, 63 or +63 in front. The backend is authoritative.
@@ -9,43 +9,41 @@ const PH_MOBILE_DIGITS = /^(?:63|0)?9\d{9}$/;
 const PH_LANDLINE_DIGITS = /^(?:63|0)?(?:2|[3-8]\d)\d{7,8}$/;
 export const PHONE_ERROR = "Enter a valid Philippine phone number (e.g. 0917 123 4567).";
 
-/** Small allowance for clock skew between the browser and the device. */
-const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+const pad = (value: number) => String(value).padStart(2, "0");
 
-export function isValidDateTimeLocal(value: string): boolean {
-  const parts = DATE_TIME_LOCAL.exec(value);
-  if (!parts) return false;
-  // The seconds group is optional; treat a missing group as zero (not NaN).
-  const [year, month, day, hour, minute, second] = parts.slice(1).map((part) => Number(part ?? 0));
-  // JS Date maps years 0–99 to 1900–1999, so reject them explicitly.
-  if (year < 1900) return false;
-  const date = new Date(year, month - 1, day, hour, minute, second ?? 0);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day &&
-    date.getHours() === hour &&
-    date.getMinutes() === minute &&
-    date.getSeconds() === (second ?? 0)
-  );
+/** Today's local calendar day as the `YYYY-MM-DD` an input would emit. */
+function todayDateInput(): string {
+  const today = new Date();
+  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 }
 
-export function isFutureDateTimeLocal(value: string): boolean {
-  return new Date(value).getTime() > Date.now() + FUTURE_TOLERANCE_MS;
+export function isValidDateInput(value: string): boolean {
+  const parts = DATE_ONLY.exec(value);
+  if (!parts) return false;
+  const [year, month, day] = parts.slice(1).map(Number);
+  // JS Date maps years 0–99 to 1900–1999, so reject them explicitly.
+  if (year < 1900) return false;
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+/** A calendar date later than today is in the future; today itself is allowed. */
+export function isFutureDateInput(value: string): boolean {
+  return isValidDateInput(value) && value > todayDateInput();
 }
 
 /**
- * Date & time field shared by lost/found flyer details. Optional by default;
+ * Date field shared by lost/found flyer details. Optional by default;
  * pass `requiredMessage` for modes where the detail is essential. Rejects
- * impossible calendar values and future timestamps (e.g. a typo'ed year).
+ * impossible calendar values and future days (e.g. a typo'ed year).
  */
-export function dateTimeLocalSchema(requiredMessage?: string) {
+export function dateInputSchema(requiredMessage?: string) {
   const base = z.string().trim();
   return (requiredMessage ? base.min(1, requiredMessage) : base)
-    .refine((value) => value === "" || isValidDateTimeLocal(value), "Enter a valid date and time.")
+    .refine((value) => value === "" || isValidDateInput(value), "Enter a valid date.")
     .refine(
-      (value) => value === "" || !isFutureDateTimeLocal(value),
-      "The date and time cannot be in the future.",
+      (value) => value === "" || !isFutureDateInput(value),
+      "The date cannot be in the future.",
     );
 }
 

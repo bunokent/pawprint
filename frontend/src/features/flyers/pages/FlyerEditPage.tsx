@@ -13,7 +13,7 @@ import { PhotoUpload, type LocalPhotoUploadResult } from "@/features/pets/compon
 import { petSchemaFor, parseTags, SPECIES, type PetValues, type Species } from "@/features/pets/petSchema";
 import { PHOTO_CATEGORY_BY_MODE } from "@/features/pets/api";
 import { flyerDetailQuery, useUpdateFlyer, type Flyer } from "@/features/flyers/api";
-import { hasPhotoInput, isFlyerEditable, isFlyerOwner, tagsText, toDateTimeLocal, toIsoDateTime } from "@/features/flyers/edit-helpers";
+import { hasPhotoInput, isFlyerEditable, isFlyerOwner, tagsText, toDateInput, toIsoDate } from "@/features/flyers/edit-helpers";
 import { flyerSchemaFor, type FlyerValues } from "@/features/flyers/flyerSchema";
 
 interface SubmitState {
@@ -120,7 +120,7 @@ function FlyerEditForm({ flyer }: { flyer: Flyer }) {
     resolver: zodResolver(flyerSchemaFor(mode).and(petSchemaFor(mode))),
     defaultValues: {
       last_seen_location: flyer.last_seen_location ?? "",
-      last_seen_date: toDateTimeLocal(flyer.last_seen_date),
+      last_seen_date: toDateInput(flyer.last_seen_date),
       distinctive_markings: flyer.distinctive_markings ?? "",
       contact_phone: flyer.contact_phone ?? "",
       contact_email: flyer.contact_email ?? "",
@@ -142,7 +142,7 @@ function FlyerEditForm({ flyer }: { flyer: Flyer }) {
       try {
         await updateFlyer.mutateAsync({
           last_seen_location: values.last_seen_location || "",
-          last_seen_date: toIsoDateTime(values.last_seen_date),
+          last_seen_date: toIsoDate(values.last_seen_date),
           location_lat: coords?.lat ?? null,
           location_lng: coords?.lng ?? null,
           distinctive_markings: values.distinctive_markings || "",
@@ -303,14 +303,14 @@ function FlyerEditForm({ flyer }: { flyer: Flyer }) {
                   )}
                 />
                 <FieldShell
-                  label={emergency ? "Last seen date & time" : "Date & time found"}
+                  label={emergency ? "Last seen date" : "Date found"}
                   htmlFor="edit-flyer-date"
                   hint="Future dates aren't allowed."
                   error={form.formState.errors.last_seen_date?.message}
                 >
                   <Input
                     id="edit-flyer-date"
-                    type="datetime-local"
+                    type="date"
                     aria-invalid={Boolean(form.formState.errors.last_seen_date)}
                     {...form.register("last_seen_date")}
                   />

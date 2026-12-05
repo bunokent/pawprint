@@ -33,6 +33,7 @@ import {
   type PetDraftValues,
 } from "@/features/flyers/draft";
 import { FlyerCard } from "@/components/FlyerCard";
+import { toIsoDate } from "@/features/flyers/edit-helpers";
 
 // Map YOLO-World's open-vocabulary labels to our standard species values.
 // Expanded animals (lion, rabbit, …) use "other"; ambiguous multi-species
@@ -74,7 +75,7 @@ function draftFlyer(
     creator: "",
     creator_display_name: "",
     last_seen_location: values.last_seen_location,
-    last_seen_date: values.last_seen_date ? new Date(values.last_seen_date).toISOString() : null,
+    last_seen_date: toIsoDate(values.last_seen_date),
     location_lat: coords?.lat ?? null,
     location_lng: coords?.lng ?? null,
     distinctive_markings: values.distinctive_markings,
@@ -516,7 +517,7 @@ function StepFlyer({
         pet_id: pet.id,
         mode,
         last_seen_location: values.last_seen_location || undefined,
-        last_seen_date: values.last_seen_date ? new Date(values.last_seen_date).toISOString() : null,
+        last_seen_date: toIsoDate(values.last_seen_date),
         location_lat: initialCoords?.lat ?? null,
         location_lng: initialCoords?.lng ?? null,
         distinctive_markings: values.distinctive_markings || undefined,
@@ -563,12 +564,12 @@ function StepFlyer({
               onChange={setLocation}
             />
             <FieldShell
-              label="Last seen date & time"
+              label="Last seen date"
               htmlFor="flyer-date"
               hint="When did you last see them? Future dates aren't allowed."
               error={form.formState.errors.last_seen_date?.message}
             >
-              <Input id="flyer-date" type="datetime-local" aria-invalid={Boolean(form.formState.errors.last_seen_date)} {...form.register("last_seen_date")} />
+              <Input id="flyer-date" type="date" aria-invalid={Boolean(form.formState.errors.last_seen_date)} {...form.register("last_seen_date")} />
             </FieldShell>
             <FieldShell label="Distinctive markings" htmlFor="flyer-marks" error={form.formState.errors.distinctive_markings?.message}>
               <Textarea
@@ -592,12 +593,12 @@ function StepFlyer({
               onChange={setLocation}
             />
             <FieldShell
-              label="Date & time found"
+              label="Date found"
               htmlFor="flyer-date-found"
               hint="When did you find them? Future dates aren't allowed."
               error={form.formState.errors.last_seen_date?.message}
             >
-              <Input id="flyer-date-found" type="datetime-local" aria-invalid={Boolean(form.formState.errors.last_seen_date)} {...form.register("last_seen_date")} />
+              <Input id="flyer-date-found" type="date" aria-invalid={Boolean(form.formState.errors.last_seen_date)} {...form.register("last_seen_date")} />
             </FieldShell>
             <FieldShell label="Description" htmlFor="flyer-desc" error={form.formState.errors.distinctive_markings?.message}>
               <Textarea
