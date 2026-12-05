@@ -137,6 +137,7 @@ export function FlyerDetailPage() {
                     text: shareText,
                     qrValue: qrTarget || shareUrl,
                     imageUrl: flyer.export_png_url || undefined,
+                    photoUrl: flyer.photo_url || undefined,
                   }}
                 />
               </div>
