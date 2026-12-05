@@ -495,7 +495,11 @@ exactly rather than silently rewriting a password.
   Leaflet (OpenStreetMap) map with a **draggable pin** plus Nominatim address suggestions on
   the text input; dropping the pin reverse-geocodes the address and the form stores
   `last_seen_location` + `location_lat`/`location_lng`, and a saved pin is put back on the map
-  when a draft resumes. If the map cannot be created (jsdom
+  when a draft resumes. An empty field with no restored pin defaults to the device's current
+  position: the picker asks for one geolocation fix, centres the map/pin there and
+  reverse-geocodes the address. A saved pin, an existing address, early typing or pin movement
+  always wins, and a denied/unavailable permission quietly keeps the default map centre. If the
+  map cannot be created (jsdom
   unit tests) it degrades to a plain address input under the same id (`flyer-loc` /
   `flyer-loc-found`) with null coordinates. Maps plumbing lives in `src/lib/maps.ts` —
   `leaflet` npm dependency (+ `@types/leaflet`, `leaflet/dist/leaflet.css`), OSM tile-layer
@@ -560,7 +564,9 @@ Full automated backend and browser test suites have been removed. The repository
 static and build checks (`ruff check .` and `mypy apps` in `backend/`, plus `npm run lint`
 and `npm run build` in `frontend/`) plus two targeted suites: `npm test` in `frontend/`
 compiles and checks the pure flyer-edit helpers (6 tests for owner matching, `date`
-conversion, tag text, the required photo and resolved-flyer editability), and
+conversion, tag text, the required photo and resolved-flyer editability) and runs
+source-contract tests for the map stack, responsive cards, share menu and the location
+picker's current-location default (29 tests), and
 `python -m unittest apps.flyers.test_photo_keys apps.flyers.test_edit_rules` in `backend/` checks
 the pure replacement-photo key, found-name, required-photo and resolved-flyer rules (12 tests).
 GitHub Actions runs the static/build checks on pushes and pull requests.
@@ -618,6 +624,16 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
 `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
+
+- **An empty location now defaults to the current position** — `LocationPicker` requests one
+  `navigator.geolocation.getCurrentPosition` fix when the address is empty and no saved pin is
+  restored, centres the Leaflet map and draggable pin on it, reverse-geocodes the address and
+  fills the field with the returned `lat`/`lng`. A restored draft pin, existing text, typing,
+  choosing a suggestion or moving the pin takes precedence, and a denied/timed-out permission
+  quietly keeps the Manila default centre so the form is never blocked.
+  `frontend/tests/location-picker-current.test.mjs` pins the current-position call, the saved-input
+  guards and the denial fallback; `npm test` is 29/29. Verified with `npm run lint`,
+  `npm run build` and `npm run docs:pdf`. Committed.
 
 - **Last seen / found now records only a calendar date** — The builder wizard and the owner
   edit form replace the `datetime-local` control with a native `date` field, so users pick a day
