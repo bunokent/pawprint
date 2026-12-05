@@ -229,14 +229,12 @@ exactly rather than silently rewriting a password.
   background to `--color-paper`, leaving paper-on-paper text in both light and dark themes.
 - **Sharing carries the flyer image.** `lib/share.ts` resolves the best attachment —
   `export_png_url` (the generated A4 image), then the pet `photo_url`, then the QR PNG — into a
-  `File`. On phones, Facebook / Instagram / X and **Share via…** call `navigator.share` with
-  that file, so the target app's composer opens with the flyer image already attached. On
-  desktop the platform's web composer opens (Facebook Sharer / X intent / instagram.com) while
-  the caption + image are copied for a single paste; the image is normalised to PNG for the
-  clipboard and downloaded when the clipboard rejects images. Instagram has no web intent, so
-  it always takes the copy-open-paste path. No web API can auto-publish to these networks; the
-  menu reports exactly what was attached, copied or downloaded, and the hints say whether the
-  device will get the OS share sheet or a web composer.
+  `File`. The menu's single **Share via…** action calls `navigator.share` with that file, so the
+  OS share sheet lists the installed apps and the target app's composer opens with the flyer
+  image already attached; browsers without file sharing still receive the title, text and link.
+  The menu intentionally has no per-network buttons (Facebook / Instagram / X / WhatsApp): the
+  native share sheet is the only web path that can attach the image, and no browser API can
+  auto-publish to those accounts. **Copy link** and the QR modal with its PNG download remain.
 - On create/update, `FlyerService` dispatches Celery task `generate_flyer_assets` (queue
   `flyers`): renders the HTML flyer template with WeasyPrint to A4 PDF + Playwright A4@300dpi
   PNG, saves both privately under `flyers/{creator_id}/{losts|adoptions|found}/{flyer_id}/`,
@@ -447,7 +445,7 @@ exactly rather than silently rewriting a password.
   species** — the species row is built from the distinct `pet.species` values saved in the DB
   for the mapped flyers, and the two filters combine, with a "No pets match these filters"
   empty state + Clear filters reset; if the map cannot be created it renders the
-  same pins as a list), `/flyers/:id` Public Flyer + **one large photo** with a full-screen viewer (`components/PhotoGallery.tsx`, fed by `flyer.photo_url` with a `photo_urls[0]` legacy fallback, no count/thumbnails) + **Share flyer** menu (`components/ShareMenu.tsx` + `lib/share.ts`: native Web Share API with the flyer image attached on phones, Facebook/X/WhatsApp web composers on desktop with the caption + flyer image ready to paste, Instagram via native image share or copy-open-paste, copy-link, and a QR modal with PNG download — browsers cannot auto-post to social accounts, the share sheet/composer is as close as the web allows; the QR lives in that modal and in the A4 PDF) + A4 PDF download + owner resolve (now a deliberate **double click** — "Click again to confirm", armed 4 s, disarmed on blur — on both the detail page and the owner card) / delete
+  same pins as a list), `/flyers/:id` Public Flyer + **one large photo** with a full-screen viewer (`components/PhotoGallery.tsx`, fed by `flyer.photo_url` with a `photo_urls[0]` legacy fallback, no count/thumbnails) + **Share flyer** menu (`components/ShareMenu.tsx` + `lib/share.ts`: one native Web Share action with the flyer image attached, copy-link, and a QR modal with PNG download — no per-network buttons; browsers cannot auto-post to social accounts, the share sheet is as close as the web allows; the QR lives in that modal and in the A4 PDF) + A4 PDF download + owner resolve (now a deliberate **double click** — "Click again to confirm", armed 4 s, disarmed on blur — on both the detail page and the owner card) / delete
   (delete opens the custom `ConfirmDeleteDialog` — `src/components/ui/confirm-dialog.tsx`,
   an `alertdialog` with Escape/backdrop cancel and focus restore — never `window.confirm`;
   deleting now soft-deletes the flyer into Recently Deleted at `/my-flyers/deleted`, where it
@@ -607,12 +605,12 @@ share override must stay scoped to `.share-menu > .btn`, and the modal download 
 primary variant with ink background / paper text), bringing `npm test` to 20/20. The result was
 confirmed in the running app with Chrome DevTools: light mode renders `#fffdf8` on `#1c1410`
 and dark mode `#171b18` on `#f4f0e7`.
-The share-image pass adds `frontend/tests/share-menu-platforms.test.mjs` (5 tests pinning the
-export → pet photo → QR attachment order, the mobile `navigator.share` file payload, the desktop
-composer + clipboard/download fallback, the platform wiring in `ShareMenu`, and the detail-page
-image inputs), bringing `npm test` to 25/25. A DevTools run forced the mobile path and confirmed
-`navigator.share` receives the flyer `File` with the caption and URL, and exercised the desktop
-Facebook path to confirm the fallback status message.
+The share menu now exposes only the native share action, copy-link and the QR modal.
+`frontend/tests/share-menu-native.test.mjs` (5 tests) pins the absence of the
+Facebook/Instagram/X/WhatsApp rows, the retained native-share/copy/QR controls, the
+export → pet photo → QR attachment order, the `navigator.share` file payload, and the
+detail-page image inputs; `npm test` is 25/25. A DevTools run confirmed `navigator.share`
+receives the flyer `File` with the caption and URL.
 
 Shell scripts are verified separately: `.gitattributes` pins `*.sh` to LF so a Windows
 checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would reject
@@ -620,6 +618,17 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
 `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
+
+- **The share menu is native-only** — The Facebook, Instagram, X and WhatsApp rows are gone;
+  the menu now offers **Share via…** (the OS share sheet), **Copy link** and the **QR code**
+  modal. The native action still resolves the best attachment (`export_png_url` → pet
+  `photo_url` → QR PNG) and calls `navigator.share` with the flyer `File`, so a phone composer
+  opens with the image attached. Removing the per-network rows also removed the desktop
+  composer/clipboard fallback, `shareToPlatform`, the network URLs, the status toast and its
+  CSS. `frontend/tests/share-menu-native.test.mjs` replaces the platform test (same 5-test
+  count) and pins the absent rows, the retained controls, the attachment order and the share
+  payload; `npm test` is 25/25. Verified with `npm run lint`, `npm run build` and
+  `npm run docs:pdf`. Committed.
 
 - **Facebook, Instagram and X now share the flyer image** — The share menu used to open the
   platform composer with only the link (and Instagram merely copied a caption), so a post never
