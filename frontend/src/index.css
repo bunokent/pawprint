@@ -1104,8 +1104,9 @@ html[data-theme="dark"] .leaflet-control-attribution a { color: #a3d1bd; }
 .flyer-sheet__media, .flyer-sheet__body { min-width: 0; }
 .flyer-sheet__media { position: relative; }
 .flyer-sheet__share { position: absolute; top: 12px; right: 12px; z-index: 2; }
-.flyer-sheet__share .btn { background: var(--color-paper); border-color: transparent; box-shadow: var(--shadow-card); }
-.flyer-sheet__share .btn:hover { border-color: var(--color-line); }
+/* Only the share trigger sits on the photo; the QR modal's own buttons keep their variants. */
+.flyer-sheet__share .share-menu > .btn { background: var(--color-paper); border-color: transparent; box-shadow: var(--shadow-card); }
+.flyer-sheet__share .share-menu > .btn:hover { border-color: var(--color-line); }
 .flyer-sheet__body { display: flex; flex-direction: column; gap: 16px; }
 .flyer-sheet__title { color: var(--flyer-accent); font-size: clamp(32px, 4.5vw, 48px); }
 @media (max-width: 900px) {

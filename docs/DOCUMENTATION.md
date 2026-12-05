@@ -222,6 +222,11 @@ exactly rather than silently rewriting a password.
   same target as an SVG data-URL QR (`QrImage`) inside the share menu's QR modal (with a PNG
   download) and inside the A4 export — the QR is **print/modal-only** on screen, never a raw
   block on the sheet.
+- The QR modal's **Download QR (PNG)** link is a primary `Button asChild` anchor (ink surface,
+  paper text). The photo-corner share override in `index.css` is scoped to
+  `.flyer-sheet__share .share-menu > .btn` so it only repaints the share trigger; an unscoped
+  `.flyer-sheet__share .btn` rule previously cascaded into the modal and flattened the primary
+  background to `--color-paper`, leaving paper-on-paper text in both light and dark themes.
 - On create/update, `FlyerService` dispatches Celery task `generate_flyer_assets` (queue
   `flyers`): renders the HTML flyer template with WeasyPrint to A4 PDF + Playwright A4@300dpi
   PNG, saves both privately under `flyers/{creator_id}/{losts|adoptions|found}/{flyer_id}/`,
@@ -587,6 +592,11 @@ The Recently Deleted responsive pass adds `frontend/tests/recently-deleted-card-
 selection target, and the phone toolbar/grid/action rules). A follow-up desktop-overlap test brings
 `npm test` to 18/18. Verified
 `npm run lint`, `npm run build`, `npm test` and `npm run docs:pdf` after the change.
+The QR-download contrast fix adds `frontend/tests/share-menu-qr-button.test.mjs` (2 tests: the
+share override must stay scoped to `.share-menu > .btn`, and the modal download must remain a
+primary variant with ink background / paper text), bringing `npm test` to 20/20. The result was
+confirmed in the running app with Chrome DevTools: light mode renders `#fffdf8` on `#1c1410`
+and dark mode `#171b18` on `#f4f0e7`.
 
 Shell scripts are verified separately: `.gitattributes` pins `*.sh` to LF so a Windows
 checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would reject
@@ -594,6 +604,17 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
 `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
+
+- **QR download button text is visible again** — The share menu's QR modal is rendered inside
+  the photo-corner `.flyer-sheet__share` wrapper. A broad `.flyer-sheet__share .btn` rule
+  (specificity 0-2-0) outranked `.btn--primary` (0-1-0) and repainted the modal's Download QR
+  (PNG) anchor with `--color-paper` while its text stayed `--color-paper`, so the label vanished
+  in both themes. The override is now scoped to `.flyer-sheet__share .share-menu > .btn`, so
+  only the share trigger gets the paper treatment and the modal keeps the primary ink surface.
+  `frontend/tests/share-menu-qr-button.test.mjs` pins the scoped selector, the absence of the
+  broad rule and the primary contrast contract; `npm test` is 20/20. Verified in the live app
+  (light `#fffdf8` on `#1c1410`, dark `#171b18` on `#f4f0e7`), plus `npm run lint`,
+  `npm run build` and `npm run docs:pdf`. Committed.
 
 - **Multi-design flyer downloads** — The detail page's "Download PDF" control now lets the
   user choose between two flyer designs before downloading: **Classic** (the original layout)
