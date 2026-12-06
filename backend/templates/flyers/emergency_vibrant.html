@@ -1,13 +1,13 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>
-      {% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %} — {{ flyer.pet.name|default:"Pet" }}
+      {% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %} ? {{ flyer.pet.name|default:"Pet" }}
     </title>
     <style>
       /* ============================================================
-         EMERGENCY VIBRANT — urgent, high-contrast, scannable A4 flyer
+         EMERGENCY VIBRANT ? urgent, high-contrast, scannable A4 flyer
          Palette: coral + indigo + sun + teal on warm paper
          Same data variables. Full A4 fill.
          ============================================================ */
@@ -428,7 +428,7 @@
           <h1 class="banner-title">{% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %}</h1>
           <p class="banner-sub">{% if flyer.mode == "found" %}Help {{ flyer.pet.name|default:"this pet" }} get home safely. If you recognize this animal, call now.{% else %}Help {{ flyer.pet.name|default:"this pet" }} come home. If you have seen this pet, call now.{% endif %}</p>
         </div>
-        <div class="banner-mark" aria-hidden="true">🐾</div>
+        <div class="banner-mark" aria-hidden="true">??</div>
       </div>
     </header>
 
@@ -465,7 +465,7 @@
 
           <div class="markings-card">
             <div class="markings-label"><span class="markings-dot">!</span> Distinctive markings</div>
-            <p class="markings-text">{% if flyer.pet.distinctive_markings %}{{ flyer.pet.distinctive_markings }}{% else %}Look for collar, tags, scars, coat pattern, or other identifying features.{% endif %}</p>
+            <p class="markings-text">{% if flyer.distinctive_markings %}{{ flyer.distinctive_markings }}{% else %}Look for collar, tags, scars, coat pattern, or other identifying features.{% endif %}</p>
           </div>
         </div>
       </div>
@@ -495,7 +495,7 @@
     </div>
 
     <div class="tear-section">
-      <p class="tear-label">✂ Tear off a tab · keep this number handy</p>
+      <p class="tear-label">? Tear off a tab · keep this number handy</p>
       <div class="tab-grid">
         {% for i in "123456"|make_list %}
         <div class="tab-item">
