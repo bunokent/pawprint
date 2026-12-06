@@ -267,7 +267,6 @@ export function FlyerDetailPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {[
               { value: "classic", label: "Classic", accent: "var(--color-accent)", desc: "Original layout with side detail cards" },
-              { value: "modern", label: "Modern", accent: "#8f1d17", desc: "Hero tile with stacked details" },
               { value: "minimalist", label: "Minimalist", accent: "#1a1a1a", desc: "Clean whitespace, black ink on ivory" },
               { value: "vibrant", label: "Vibrant", accent: "#ef4444", desc: "Bold accent band with rounded shapes" },
             ].map((d) => (

@@ -1,370 +1,513 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>{% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %}{% if flyer.pet.name %} — {{ flyer.pet.name }}{% endif %}</title>
-<style>
-  /* Vibrant lost/found flyer — same layout as emergency.html, bold red palette. */
-  @page { size: A4; margin: 0; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 210mm; height: 297mm; }
-  body {
-    --ink: #111827;
-    --muted: #6b7280;
-    --accent: #ef4444;
-    --accent-dark: #b91c1c;
-    --soft: #fee2e2;
-    --rule: #fecaca;
-    --ground: #fffdf7;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: var(--ink); background: var(--ground);
-    display: flex; flex-direction: column; overflow: hidden;
-  }
-  /* ---------- Emergency header band (compact) ---------- */
-  .emergency-band {
-    background: var(--accent);
-    padding: 5.5mm 15mm 4.5mm;
-    color: #fff;
-    text-align: center;
-    border-bottom: 2.5mm solid var(--accent-dark);
-    flex: 0 0 auto;
-  }
-  .emergency-kicker {
-    display: inline-block;
-    font-size: 7pt; font-weight: 900; letter-spacing: 0.26em;
-    text-transform: uppercase; color: #ffffff;
-    background: var(--accent-dark);
-    padding: 1.2mm 4mm; border-radius: 20mm;
-    margin-bottom: 2mm;
-  }
-  .emergency-title {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    font-size: 34pt; line-height: 0.9; letter-spacing: -0.02em;
-    font-weight: 800; margin: 0; text-transform: uppercase;
-  }
-  .emergency-sub {
-    font-size: 9.5pt; font-weight: 700; color: #fecaca;
-    margin-top: 1.8mm; letter-spacing: 0.02em;
-  }
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      {% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %} ? {{ flyer.pet.name|default:"Pet" }}
+    </title>
+    <style>
+      /* ============================================================
+         EMERGENCY VIBRANT ? urgent, high-contrast, scannable A4 flyer
+         Palette: coral + indigo + sun + teal on warm paper
+         Same data variables. Full A4 fill.
+         ============================================================ */
+      @page { size: A4; margin: 0; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { width: 210mm; height: 297mm; }
+      body {
+        --ink: #1a1e2b;
+        --muted: #5b6274;
+        --coral: #ff4d5a;
+        --coral-deep: #d83445;
+        --teal: #00b39a;
+        --teal-dark: #00806f;
+        --sun: #ffd166;
+        --sun-deep: #f0a84a;
+        --indigo: #242654;
+        --paper: #fffaf3;
+        --card: #ffffff;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        width: 210mm;
+        min-height: 297mm;
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+      }
 
-  /* ---------- Content (flexes to fill) ---------- */
-  .content {
-    padding: 3.5mm 15mm 0;
-    display: flex; flex-direction: column; flex: 1 1 auto;
-    min-height: 0;
-  }
+      /* ---------- HERO BANNER ---------- */
+      .hero-banner {
+        background: linear-gradient(135deg, var(--coral) 0%, var(--coral-deep) 100%);
+        color: #fff;
+        padding: 6mm 15mm 5mm;
+        flex: 0 0 auto;
+        position: relative;
+        overflow: hidden;
+      }
+      .hero-banner::before {
+        content: "";
+        position: absolute;
+        right: -10mm;
+        top: -10mm;
+        width: 58mm;
+        height: 58mm;
+        border-radius: 50%;
+        background: rgba(255, 209, 102, 0.22);
+      }
+      .hero-banner::after {
+        content: "";
+        position: absolute;
+        right: 28mm;
+        bottom: -18mm;
+        width: 38mm;
+        height: 38mm;
+        border-radius: 50%;
+        background: rgba(36, 38, 84, 0.16);
+      }
+      .banner-inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 6mm;
+      }
+      .banner-badge {
+        display: inline-block;
+        background: var(--sun);
+        color: var(--indigo);
+        font-size: 7pt;
+        font-weight: 900;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        padding: 1.8mm 4.5mm;
+        border-radius: 12mm;
+        margin-bottom: 2mm;
+        box-shadow: 0 1.2mm 0 rgba(0,0,0,0.12);
+      }
+      .banner-title {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 42pt;
+        line-height: 0.86;
+        letter-spacing: -0.03em;
+        font-weight: 900;
+        text-transform: uppercase;
+        color: #fff;
+        text-shadow: 0 2mm 0 rgba(0,0,0,0.1);
+      }
+      .banner-sub {
+        margin-top: 2mm;
+        font-size: 9.5pt;
+        font-weight: 700;
+        color: #fff4e6;
+        letter-spacing: 0.01em;
+        max-width: 120mm;
+      }
+      .banner-mark {
+        flex: 0 0 auto;
+        width: 18mm;
+        height: 18mm;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.16);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20pt;
+        line-height: 1;
+      }
 
-  /* Taller photo frame: 150mm x 95mm, image letterboxed, never cropped */
-  .photo-hero { padding: 0 0 3mm; text-align: center; flex: 0 0 auto; }
-  .photo-frame {
-    width: 150mm; height: 95mm;
-    margin: 0 auto;
-    border-radius: 5mm;
-    border: 4mm solid #ffffff;
-    box-shadow: 0 4mm 10mm rgba(239, 68, 68, 0.35);
-    background: #fffdf7;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .photo-frame img {
-    display: block;
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-  }
-  .photo-fallback {
-    width: 150mm; height: 95mm;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 5mm; border: 4mm solid #ffffff;
-    background: var(--soft);
-    box-shadow: 0 4mm 10mm rgba(239, 68, 68, 0.2);
-    margin: 0 auto;
-  }
-  .photo-fallback svg { width: 60mm; height: 60mm; opacity: 0.4; }
+      /* ---------- MAIN CONTENT ---------- */
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 4mm 15mm 0;
+        gap: 3.5mm;
+        min-height: 0;
+      }
 
-  /* ---------- Critical info strip ---------- */
-  .critical-strip {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2.6mm;
-    margin-bottom: 2.6mm;
-    flex: 0 0 auto;
-  }
-  .critical-card {
-    background: var(--soft);
-    border-left: 4.5pt solid var(--accent);
-    padding: 2.4mm 3.8mm;
-    border-radius: 0 2mm 2mm 0;
-  }
-  .critical-card h2 {
-    font-size: 6.8pt; text-transform: uppercase; letter-spacing: 0.22em;
-    color: var(--accent-dark); margin-bottom: 1mm; font-weight: 900;
-  }
-  .critical-card .big {
-    font-size: 11.5pt; font-weight: 800; line-height: 1.2; color: var(--ink);
-  }
-  .critical-card .small {
-    font-size: 8pt; color: var(--muted); margin-top: 0.7mm; font-weight: 600;
-  }
+      /* photo + facts */
+      .top-grid {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 4.5mm;
+        flex: 1;
+        min-height: 0;
+        align-items: stretch;
+      }
+      .photo-card {
+        background: var(--card);
+        border: 2.5mm solid var(--teal);
+        border-radius: 5mm;
+        box-shadow: 0 4mm 14mm rgba(36, 38, 84, 0.14);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 110mm;
+        padding: 2mm;
+      }
+      .photo-card img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+      }
+      .photo-fallback {
+        width: 100%;
+        height: 100%;
+        min-height: 100mm;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(180deg, #fff3d9 0%, #ffe8b8 100%);
+        border-radius: 2.5mm;
+      }
+      .photo-fallback svg { width: 56mm; height: 56mm; opacity: 0.45; }
 
-  /* ---------- Distinctive markings callout ---------- */
-  .markings {
-    border: 2pt dashed var(--accent);
-    background: #fff;
-    padding: 2.4mm 4mm;
-    border-radius: 2mm;
-    margin-bottom: 2.6mm;
-    display: flex;
-    align-items: center;
-    gap: 3mm;
-    flex: 0 0 auto;
-  }
-  .markings-icon {
-    flex: 0 0 auto;
-    width: 8mm; height: 8mm;
-    border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11pt; font-weight: 900;
-  }
-  .markings-body { flex: 1; }
-  .markings h2 {
-    font-size: 6.8pt; text-transform: uppercase; letter-spacing: 0.22em;
-    color: var(--accent-dark); margin-bottom: 0.7mm; font-weight: 900;
-  }
-  .markings p { font-size: 9pt; line-height: 1.3; color: var(--ink); }
+      .side-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 3mm;
+        min-height: 0;
+      }
+      .fact-card {
+        background: var(--card);
+        border-radius: 3mm;
+        padding: 3.5mm 4mm;
+        box-shadow: 0 2mm 6mm rgba(36, 38, 84, 0.08);
+        border-left: 5mm solid var(--coral);
+        flex: 0 0 auto;
+      }
+      .fact-card.teal { border-left-color: var(--teal); }
+      .fact-label {
+        font-size: 7pt;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-weight: 900;
+        color: var(--coral-deep);
+        margin-bottom: 1.2mm;
+      }
+      .fact-card.teal .fact-label { color: var(--teal-dark); }
+      .fact-value {
+        font-size: 13pt;
+        font-weight: 800;
+        line-height: 1.2;
+        color: var(--ink);
+        word-break: break-word;
+      }
+      .fact-sub {
+        margin-top: 1mm;
+        font-size: 8pt;
+        color: var(--muted);
+        font-weight: 600;
+      }
 
-  /* ---------- Identity ---------- */
-  .identity {
-    text-align: center;
-    padding: 2.2mm 0 2.2mm;
-    border-top: 2.5pt solid var(--accent-dark);
-    border-bottom: 2.5pt solid var(--accent-dark);
-    margin-bottom: 2.6mm;
-    flex: 0 0 auto;
-  }
-  .name {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    font-size: 24pt; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.03em; line-height: 1; color: var(--accent-dark);
-  }
-  .meta {
-    font-size: 8.8pt; color: var(--muted); margin-top: 1mm;
-    font-weight: 600; letter-spacing: 0.02em;
-  }
-  .chips {
-    display: flex; flex-wrap: wrap; gap: 1.4mm;
-    justify-content: center; margin-top: 1.4mm;
-  }
-  .chip {
-    border: 1pt solid var(--rule); background: #ffffff; color: var(--ink);
-    border-radius: 20mm; padding: 0.7mm 2.8mm;
-    font-size: 7.2pt; font-weight: 800;
-  }
+      .markings-card {
+        background: var(--indigo);
+        color: #fff;
+        border-radius: 3mm;
+        padding: 3.5mm 4mm;
+        box-shadow: 0 2.5mm 0 rgba(0,191,166,0.35);
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .markings-label {
+        display: flex;
+        align-items: center;
+        gap: 2mm;
+        font-size: 7pt;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-weight: 900;
+        color: var(--sun);
+        margin-bottom: 1.5mm;
+      }
+      .markings-dot {
+        width: 5mm;
+        height: 5mm;
+        border-radius: 50%;
+        background: var(--sun);
+        color: var(--indigo);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 8pt;
+        font-weight: 900;
+        flex: 0 0 auto;
+      }
+      .markings-text {
+        font-size: 9.5pt;
+        line-height: 1.45;
+        color: #fff6df;
+        font-weight: 500;
+      }
 
-  /* ---------- Main contact CTA (QR fixed) ---------- */
-  .cta {
-    background: var(--accent-dark);
-    color: #fff;
-    padding: 3mm 15mm;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5mm;
-    flex: 0 0 auto;
-  }
-  .cta-left { flex: 1 1 auto; min-width: 0; }
-  .cta-label {
-    font-size: 8pt; font-weight: 900; letter-spacing: 0.22em;
-    text-transform: uppercase; color: #fecaca;
-  }
-  .cta-phone {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    font-size: 19pt; font-weight: 800; line-height: 1;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .cta-email {
-    font-size: 7.8pt; color: #fecaca; margin-top: 0.7mm;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .cta-qr {
-    flex: 0 0 25mm;
-    width: 25mm;
-    display: flex; flex-direction: column; align-items: center; gap: 1mm;
-  }
-  .cta-qr .qr {
-    width: 23mm; height: 23mm;
-    background: #fff; padding: 1mm; border-radius: 1mm;
-    display: flex; align-items: center; justify-content: center;
-    overflow: hidden;
-  }
-  .cta-qr .qr svg { width: 100%; height: 100%; display: block; }
-  .cta-qr .qr-note {
-    font-size: 5.2pt; letter-spacing: 0.1em; text-transform: uppercase;
-    color: #b91c1c; text-align: center; line-height: 1.2;
-    white-space: nowrap;
-  }
+      /* ---------- IDENTITY ---------- */
+      .identity {
+        text-align: center;
+        padding: 2.5mm 0 1mm;
+        flex: 0 0 auto;
+      }
+      .identity-name {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 30pt;
+        font-weight: 900;
+        line-height: 0.95;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: var(--coral-deep);
+        margin-bottom: 1.5mm;
+      }
+      .identity-meta {
+        font-size: 9.5pt;
+        font-weight: 700;
+        color: var(--indigo);
+        letter-spacing: 0.01em;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.8mm;
+        justify-content: center;
+        margin-top: 2.2mm;
+      }
+      .chip {
+        background: var(--teal);
+        color: #fff;
+        border-radius: 20mm;
+        padding: 1.1mm 3.8mm;
+        font-size: 7.2pt;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        box-shadow: 0 0.8mm 0 var(--teal-dark);
+      }
+      .chip:nth-child(2n) {
+        background: var(--sun);
+        color: var(--indigo);
+        box-shadow: 0 0.8mm 0 var(--sun-deep);
+      }
 
-  /* ---------- Perforated tear-off tabs ---------- */
-  .tear-zone {
-    margin-top: 0;
-    border-top: 2pt dashed var(--accent-dark);
-    padding: 2.5mm 5mm 2mm;
-    background: #fffdf7;
-    flex: 0 0 auto;
-  }
-  .tear-heading {
-    font-size: 5.8pt; letter-spacing: 0.22em; text-transform: uppercase;
-    color: var(--muted); text-align: center; margin-bottom: 1.8mm; font-weight: 800;
-  }
-  .tabs {
-    display: flex;
-    gap: 1.5mm;
-    justify-content: center;
-  }
-  .tab {
-    flex: 1 1 0;
-    max-width: 26mm;
-    border: 1pt dashed var(--accent);
-    background: #fff;
-    border-radius: 1mm;
-    padding: 1.6mm 1.1mm;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5mm;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-  }
-  .tab-mode {
-    font-size: 4.8pt; font-weight: 900; letter-spacing: 0.16em;
-    text-transform: uppercase; color: var(--accent);
-  }
-  .tab-name {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    font-size: 7.6pt; font-weight: 800; line-height: 1;
-    text-transform: uppercase;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    max-width: 100%;
-  }
-  .tab-phone {
-    font-size: 7.2pt; font-weight: 800; letter-spacing: 0.01em;
-    color: var(--ink);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    max-width: 100%;
-  }
-  .tab-email {
-    font-size: 4.8pt; color: var(--muted);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    line-height: 1.1; max-width: 100%;
-  }
+      /* ---------- CTA ---------- */
+      .cta {
+        margin: 0 15mm;
+        background: linear-gradient(120deg, var(--coral) 0%, var(--coral-deep) 100%);
+        color: #fff;
+        border-radius: 5mm;
+        padding: 4mm 6mm;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5mm;
+        box-shadow: 0 3mm 0 rgba(36,38,84,0.18);
+        flex: 0 0 auto;
+      }
+      .cta-left { flex: 1 1 auto; min-width: 0; }
+      .cta-kicker {
+        font-size: 8pt;
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--sun);
+        margin-bottom: 1.2mm;
+      }
+      .cta-phone {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 26pt;
+        line-height: 0.95;
+        font-weight: 900;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cta-email {
+        margin-top: 1.2mm;
+        font-size: 8.5pt;
+        color: #ffe9db;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cta-qr {
+        flex: 0 0 28mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.2mm;
+      }
+      .qr-wrap {
+        width: 25mm;
+        height: 25mm;
+        background: #fff;
+        border-radius: 2mm;
+        padding: 1.2mm;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .qr-wrap svg { width: 100%; height: 100%; display: block; }
+      .qr-caption {
+        font-size: 5.5pt;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--sun);
+        text-align: center;
+        white-space: nowrap;
+      }
 
-  /* ---------- Footer strip ---------- */
-  .strip {
-    background: var(--accent-dark); color: #fff;
-    font-size: 5.8pt; letter-spacing: 0.16em;
-    text-transform: uppercase; text-align: center;
-    padding: 1.4mm 15mm;
-    flex: 0 0 auto;
-  }
-</style>
-</head>
-<body>
-<header class="emergency-band">
-  <span class="emergency-kicker">PawPrint · {% if flyer.mode == "found" %}Found Pet Alert{% else %}Lost Pet Alert{% endif %}</span>
-  <h1 class="emergency-title">{% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %}</h1>
-  <p class="emergency-sub">{% if flyer.mode == "found" %}Help {{ flyer.pet.name|default:"this pet" }} get home — call now{% else %}Help {{ flyer.pet.name|default:"this pet" }} come home — call now{% endif %}</p>
-</header>
+      /* ---------- TEAR OFFS ---------- */
+      .tear-section {
+        margin-top: 3mm;
+        padding: 2.5mm 10mm 2mm;
+        border-top: 2.5pt dashed rgba(36,38,84,0.28);
+        background: #fff6e8;
+        flex: 0 0 auto;
+      }
+      .tear-label {
+        font-size: 6pt;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--indigo);
+        text-align: center;
+        font-weight: 900;
+        margin-bottom: 1.8mm;
+      }
+      .tab-grid { display: flex; gap: 1.8mm; justify-content: center; }
+      .tab-item {
+        flex: 1 1 0;
+        max-width: 27mm;
+        background: #fff;
+        border: 1.5pt solid var(--teal);
+        border-bottom: 3mm solid var(--sun);
+        border-radius: 2mm 2mm 0 0;
+        padding: 1.8mm 1.2mm 1.4mm;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6mm;
+        align-items: center;
+        overflow: hidden;
+      }
+      .tab-item:nth-child(even) { border-color: var(--coral); border-bottom-color: var(--teal); }
+      .tab-mode { font-size: 4.8pt; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: var(--coral-deep); }
+      .tab-item:nth-child(even) .tab-mode { color: var(--teal-dark); }
+      .tab-name {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 7.8pt; font-weight: 900; line-height: 1; text-transform: uppercase;
+        color: var(--indigo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+      }
+      .tab-phone { font-size: 7.2pt; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .tab-email { font-size: 4.8pt; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.1; }
 
-<div class="content">
-  <div class="photo-hero">
-    {% if photo_url %}
-    <div class="photo-frame">
-      <img src="{{ photo_url }}" alt="{{ flyer.pet.name }}">
+      .footer-note {
+        background: var(--indigo);
+        color: #ffe39a;
+        font-size: 6pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        text-align: center;
+        padding: 1.8mm 15mm;
+        font-weight: 700;
+        flex: 0 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero-banner">
+      <div class="banner-inner">
+        <div>
+          <span class="banner-badge">PawPrint · {% if flyer.mode == "found" %}Found Pet Alert{% else %}Lost Pet Alert{% endif %}</span>
+          <h1 class="banner-title">{% if flyer.mode == "found" %}FOUND PET{% else %}LOST PET{% endif %}</h1>
+          <p class="banner-sub">{% if flyer.mode == "found" %}Help {{ flyer.pet.name|default:"this pet" }} get home safely. If you recognize this animal, call now.{% else %}Help {{ flyer.pet.name|default:"this pet" }} come home. If you have seen this pet, call now.{% endif %}</p>
+        </div>
+        <div class="banner-mark" aria-hidden="true">??</div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="top-grid">
+        <div class="photo-card">
+          {% if photo_url %}
+          <img src="{{ photo_url }}" alt="{{ flyer.pet.name|default:'Pet photo' }}" />
+          {% else %}
+          <div class="photo-fallback" role="img" aria-label="No photo uploaded">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="#2b2d5c">
+              <ellipse cx="27" cy="22" rx="8" ry="11" />
+              <ellipse cx="50" cy="15" rx="8" ry="11" />
+              <ellipse cx="73" cy="22" rx="8" ry="11" />
+              <ellipse cx="13" cy="45" rx="6.5" ry="9" />
+              <path d="M50 35c-13 0-24 8-24 20 0 10 7 18 24 26 17-8 24-16 24-26 0-12-11-20-24-20z" />
+            </svg>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="side-stack">
+          <div class="fact-card">
+            <div class="fact-label">{% if flyer.mode == "found" %}Found on{% else %}Missing since{% endif %}</div>
+            <div class="fact-value">{% if flyer.last_seen_date %}{{ flyer.last_seen_date|date:"M d, Y" }}{% else %}Date unknown{% endif %}</div>
+            {% if flyer.last_seen_date %}<div class="fact-sub">{{ flyer.last_seen_date|date:"l" }}</div>{% endif %}
+          </div>
+
+          <div class="fact-card teal">
+            <div class="fact-label">{% if flyer.mode == "found" %}Found at{% else %}Last seen at{% endif %}</div>
+            <div class="fact-value">{{ flyer.last_seen_location|default:"Location unknown" }}</div>
+            <div class="fact-sub">Cross-streets or landmark if known</div>
+          </div>
+
+          <div class="markings-card">
+            <div class="markings-label"><span class="markings-dot">!</span> Distinctive markings</div>
+            <p class="markings-text">{% if flyer.distinctive_markings %}{{ flyer.distinctive_markings }}{% else %}Look for collar, tags, scars, coat pattern, or other identifying features.{% endif %}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="identity">
+        <div class="identity-name">{% if flyer.pet.name %}{{ flyer.pet.name|upper }}{% elif flyer.mode == "found" %}FOUND PET{% else %}UNKNOWN PET{% endif %}</div>
+        <div class="identity-meta">{{ flyer.pet.get_species_display|default:"Pet" }}{% if flyer.pet.breed %} · {{ flyer.pet.breed }}{% endif %}{% if flyer.pet.color %} · {{ flyer.pet.color }}{% endif %}{% if flyer.pet.age %} · {{ flyer.pet.age }} yrs{% endif %}</div>
+        {% if flyer.pet.temperament_tags or flyer.pet.health_tags %}
+        <div class="chips">
+          {% for tag in flyer.pet.temperament_tags %}<span class="chip">{{ tag }}</span>{% endfor %}
+          {% for tag in flyer.pet.health_tags %}<span class="chip">{{ tag }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </main>
+
+    <div class="cta">
+      <div class="cta-left">
+        <div class="cta-kicker">{% if flyer.mode == "found" %}Is this your pet? Call now{% else %}Seen this pet? Call now{% endif %}</div>
+        <div class="cta-phone">{{ flyer.contact_phone }}</div>
+        <div class="cta-email">{{ flyer.contact_email }}</div>
+      </div>
+      <div class="cta-qr">
+        <div class="qr-wrap">{{ qr_svg|safe }}</div>
+        <p class="qr-caption">Scan for live alert</p>
+      </div>
     </div>
-    {% else %}
-    <div class="photo-fallback" role="img" aria-label="No photo uploaded">
-      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="#ef4444">
-        <ellipse cx="27" cy="22" rx="8" ry="11"/>
-        <ellipse cx="50" cy="15" rx="8" ry="11"/>
-        <ellipse cx="73" cy="22" rx="8" ry="11"/>
-        <ellipse cx="13" cy="45" rx="6.5" ry="9"/>
-        <path d="M50 35c-13 0-24 8-24 20 0 10 7 18 24 26 17-8 24-16 24-26 0-12-11-20-24-20z"/>
-      </svg>
-    </div>
-    {% endif %}
-  </div>
 
-  <div class="critical-strip">
-    <div class="critical-card">
-      <h2>{% if flyer.mode == "found" %}Found on{% else %}Missing since{% endif %}</h2>
-      <div class="big">{% if flyer.last_seen_date %}{{ flyer.last_seen_date|date:"M d, Y" }}{% else %}Date unknown{% endif %}</div>
-      {% if flyer.last_seen_date %}<div class="small">{{ flyer.last_seen_date|date:"l" }}</div>{% endif %}
+    <div class="tear-section">
+      <p class="tear-label">? Tear off a tab · keep this number handy</p>
+      <div class="tab-grid">
+        {% for i in "123456"|make_list %}
+        <div class="tab-item">
+          <span class="tab-mode">{% if flyer.mode == "found" %}FOUND{% else %}LOST{% endif %}</span>
+          <span class="tab-name">{% if flyer.pet.name %}{{ flyer.pet.name|upper|truncatechars:10 }}{% else %}PET{% endif %}</span>
+          <span class="tab-phone">{{ flyer.contact_phone }}</span>
+          {% if flyer.contact_email %}<span class="tab-email">{{ flyer.contact_email }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
     </div>
-    <div class="critical-card">
-      <h2>{% if flyer.mode == "found" %}Found at{% else %}Last seen at{% endif %}</h2>
-      <div class="big">{{ flyer.last_seen_location|default:"Location unknown" }}</div>
-      <div class="small">Cross-streets / landmark if known</div>
-    </div>
-  </div>
 
-  <div class="markings">
-    <div class="markings-icon">!</div>
-    <div class="markings-body">
-      <h2>Distinctive markings</h2>
-      <p>{% if flyer.pet.distinctive_markings %}{{ flyer.pet.distinctive_markings }}{% else %}Look for collar, tags, scars, coat pattern, or other identifying features.{% endif %}</p>
-    </div>
-  </div>
-
-  <div class="identity">
-    <div class="name">
-      {% if flyer.pet.name %}{{ flyer.pet.name|upper }}{% elif flyer.mode == "found" %}FOUND PET{% else %}UNKNOWN PET{% endif %}
-    </div>
-    <div class="meta">
-      {{ flyer.pet.get_species_display|default:"Pet" }}{% if flyer.pet.breed %} · {{ flyer.pet.breed }}{% endif %}{% if flyer.pet.color %} · {{ flyer.pet.color }}{% endif %}{% if flyer.pet.age %} · {{ flyer.pet.age }} yrs{% endif %}
-    </div>
-    {% if flyer.pet.temperament_tags or flyer.pet.health_tags %}
-    <div class="chips">
-      {% for tag in flyer.pet.temperament_tags %}<span class="chip">{{ tag }}</span>{% endfor %}
-      {% for tag in flyer.pet.health_tags %}<span class="chip">{{ tag }}</span>{% endfor %}
-    </div>
-    {% endif %}
-  </div>
-</div>
-
-<div class="cta">
-  <div class="cta-left">
-    <div class="cta-label">{% if flyer.mode == "found" %}Is this your pet? Call{% else %}Seen this pet? Call{% endif %}</div>
-    <div class="cta-phone">{{ flyer.contact_phone }}</div>
-    <div class="cta-email">{{ flyer.contact_email }}</div>
-  </div>
-  <div class="cta-qr">
-    <div class="qr">{{ qr_svg|safe }}</div>
-    <p class="qr-note">Scan for live alert</p>
-  </div>
-</div>
-
-<div class="tear-zone">
-  <p class="tear-heading">✂ Tear off a tab · keep this number handy</p>
-  <div class="tabs">
-    {% for i in "123456"|make_list %}
-    <div class="tab">
-      <span class="tab-mode">{% if flyer.mode == "found" %}FOUND{% else %}LOST{% endif %}</span>
-      <span class="tab-name">{% if flyer.pet.name %}{{ flyer.pet.name|upper|truncatechars:10 }}{% else %}PET{% endif %}</span>
-      <span class="tab-phone">{{ flyer.contact_phone }}</span>
-      {% if flyer.contact_email %}<span class="tab-email">{{ flyer.contact_email }}</span>{% endif %}
-    </div>
-    {% endfor %}
-  </div>
-</div>
-
-<div class="strip">PawPrint · pawprint.example</div>
-</body>
+    <div class="footer-note">PawPrint · pawprint.example</div>
+  </body>
 </html>
