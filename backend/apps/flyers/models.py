@@ -20,7 +20,6 @@ class Flyer(models.Model):
 
     class Design(models.TextChoices):
         CLASSIC = "classic", "Classic"
-        MODERN = "modern", "Modern"
         MINIMALIST = "minimalist", "Minimalist"
         VIBRANT = "vibrant", "Vibrant"
 

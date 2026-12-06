@@ -50,7 +50,6 @@ def render_flyer_html(flyer, design: str = "classic") -> str:  # noqa: ANN001
     mode_slug = "outreach" if flyer.mode == "outreach" else "emergency"
     template_map = {
         "classic": f"flyers/{mode_slug}.html",
-        "modern": f"flyers/{mode_slug}_modern.html",
         "minimalist": f"flyers/{mode_slug}_minimalist.html",
         "vibrant": f"flyers/{mode_slug}_vibrant.html",
     }
