@@ -1,9 +1,10 @@
-{% extends "emails/base.html" %}
+{% extends "emails/base_adoption.html" %}
 
 {% block content %}
-  <h2>Great news — your adoption application was accepted! 🐾</h2>
-  <p class="lead">The owner of <strong>{{ pet_name }}</strong> has accepted your application.</p>
-  <p>They'll be in touch by email at <strong>{{ applicant_email }}</strong> to arrange next steps — when to meet, what to bring, and how to bring {{ pet_name }} home.</p>
+  <p class="lead">Great news — your adoption application was accepted! 🐾</p>
+  <p>The owner of <strong>{{ pet_name }}</strong> has accepted your application.</p>
+  <p class="pet-badge">You&rsquo;re approved to adopt</p>
+  <p>They&rsquo;ll be in touch by email at <strong>{{ applicant_email }}</strong> to arrange next steps — when to meet, what to bring, and how to bring {{ pet_name }} home.</p>
   <p>Welcome to the family. Thank you for opening your home to a pet in need.</p>
 {% endblock %}
 

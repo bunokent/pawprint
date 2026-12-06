@@ -12,9 +12,9 @@ import { ErrorBox, Skeleton } from "@/components/ui/feedback";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { ShareMenu } from "@/components/ShareMenu";
 import { Avatar } from "@/components/Avatar";
+import { formatDate, formatDateOnly, petDisplayName } from "@/lib/utils";
 import { ApplyForm } from "@/features/adoptions/components/ApplyForm";
 import { useApplyToAdopt } from "@/features/adoptions/api";
-import { formatDate, petDisplayName } from "@/lib/utils";
 
 export function FlyerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -232,7 +232,6 @@ export function FlyerDetailPage() {
         <ApplyForm
           open={applyOpen}
           onClose={() => setApplyOpen(false)}
-          flyerId={flyer.id}
         />
       )}
       <Modal

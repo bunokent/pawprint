@@ -26,7 +26,7 @@ class AdoptionApplicationService:
 
         if new_status == AdoptionApplication.Status.ACCEPTED:
             # Capture pending applications that will be rejected before bulk-update.
-            rejected_apps = AdoptionApplication.objects.filter(
+            rejected_apps = AdoptionApplication.objects.filter(  # type: ignore[attr-defined]
                 flyer=application.flyer,
                 status=AdoptionApplication.Status.PENDING,
             ).exclude(pk=application.pk)

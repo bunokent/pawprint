@@ -1,0 +1,18 @@
+{% extends "emails/base_adoption.html" %}
+
+{% block content %}
+  <p class="lead">You&rsquo;ve accepted an adopter for <strong>{{ pet_name }}</strong>. 🏠</p>
+  <p><strong>{{ applicant_name }}</strong> is now the approved adopter.</p>
+  <p class="pet-badge">Application accepted</p>
+  <p>Their email is <strong>{{ applicant_email }}</strong> — they&rsquo;ve been notified and will reach out to arrange next steps.</p>
+  <div class="info">
+    <div class="info-row"><span class="label">Pet</span><span class="value">{{ pet_name }}</span></div>
+    <div class="info-row"><span class="label">Adopter</span><span class="value">{{ applicant_name }} ({{ applicant_email }})</span></div>
+    <div class="info-row"><span class="label">Status</span><span class="value">Accepted</span></div>
+  </div>
+  <p>All other pending applications for this pet have been automatically declined, and the pet has been marked as adopted.</p>
+{% endblock %}
+
+{% comment %}
+  Context: pet_name, applicant_name, applicant_email, cta_url, cta_label, email_headline, email_subhead, email_kicker
+{% endcomment %}

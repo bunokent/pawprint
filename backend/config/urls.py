@@ -13,6 +13,8 @@ urlpatterns = [
     path("api/pets", include("apps.pets.urls")),
     path("api/flyers/", include("apps.flyers.urls")),
     path("api/flyers", include("apps.flyers.urls")),
+    path("api/adoptions/", include("apps.adoptions.urls")),
+    path("api/adoptions", include("apps.adoptions.urls")),
     path("api/schema", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
     # The ONLY way to read a private object: a short-lived signed URL issued by

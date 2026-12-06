@@ -4,28 +4,9 @@ import { useAuth } from "@/stores/auth";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ApplicationStatusBadge } from "@/features/adoptions/components/ApplicationStatusBadge";
-
-export type AdoptionApplication = {
-  id: string;
-  flyer_id: string;
-  applicant: string;
-  applicant_email: string;
-  applicant_name: string;
-  pet_name: string;
-  full_name: string;
-  phone: string;
-  email: string;
-  address: string;
-  experience_with_pets: string;
-  home_type: string;
-  has_yard: boolean;
-  message: string;
-  status: "pending" | "accepted" | "rejected";
-  created_at: string;
-  updated_at: string;
-};
+import type { AdoptionApplication } from "@/features/adoptions/api";
 
 export type ApplicationList = {
   results: AdoptionApplication[];
@@ -38,13 +19,15 @@ export function MyApplicationsPage() {
   const query = useQuery({
     queryKey: ["adoptions", "mine"],
     queryFn: async () => {
-      const { data } = await api.get<ApplicationList>("/adoptions/my");
+      const { data } = await api.get<ApplicationList>("/adoptions/mine");
       return data.results;
     },
     // Refetch when the user returns to the tab so a rejection/acceptance
     // from the owner is reflected without a hard refresh.
     refetchOnWindowFocus: true,
   });
+
+  const navigate = useNavigate();
 
   if (query.isLoading) {
     return (
@@ -61,7 +44,7 @@ export function MyApplicationsPage() {
     );
   }
 
-  const applications = query.data as AdoptionApplication[];
+  const applications = query.data;
   const hasApplied = user ? applications.length > 0 : false;
 
   return (
@@ -91,14 +74,14 @@ export function MyApplicationsPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
                   <div>
                     <h2 className="t-h2" style={{ margin: 0, marginBottom: 4 }}>
-                      {app.pet_name || "Pet"}
+                      {app.flyer.pet.name || "Pet"}
                     </h2>
                     <p className="t-body" style={{ margin: 0, color: "var(--color-muted)" }}>
                       Application for adoption &middot; {new Date(app.created_at).toLocaleDateString()}
                     </p>
-                    {app.full_name && (
+                    {app.applicant.display_name && (
                       <p className="t-body" style={{ marginTop: 4 }}>
-                        <strong>Applied as:</strong> {app.full_name}
+                        <strong>Applied as:</strong> {app.applicant.display_name}
                       </p>
                     )}
                     {app.message && (
@@ -114,8 +97,8 @@ export function MyApplicationsPage() {
                     {app.home_type} &middot; {app.has_yard ? "Has yard" : "No yard"}
                   </span>
                   <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-                    <Button variant="secondary" asChild>
-                      <Link to={`/flyers/${app.flyer_id}`}>View Flyer</Link>
+                    <Button variant="secondary" onClick={() => navigate(`/flyers/${app.flyer.id}`)}>
+                      View Flyer
                     </Button>
                   </div>
                 </div>
@@ -129,8 +112,8 @@ export function MyApplicationsPage() {
             <p className="t-body" style={{ margin: 0, marginBottom: 8 }}>
               Ready to apply? Browse adoptable pets and submit an application from any adoption flyer.
             </p>
-            <Button asChild>
-              <Link to="/flyers">Browse Adoptable Pets</Link>
+            <Button variant="secondary" onClick={() => navigate("/flyers")}>
+              Browse Adoptable Pets
             </Button>
           </div>
         )}

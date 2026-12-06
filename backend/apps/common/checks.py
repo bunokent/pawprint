@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from django.conf import settings
-from django.core.checks import Error
+from django.core.checks import Error, Warning
 
 
 def check_private_storage_root(app_configs: object = None, **kwargs: object) -> list[Error]:
@@ -33,3 +33,40 @@ def check_private_storage_root(app_configs: object = None, **kwargs: object) -> 
             id="common.E001",
         )
     ]
+
+
+def check_google_oauth_credentials(app_configs: object = None, **kwargs: object) -> list[Warning]:
+    """Warn if Google OAuth client id/secret are using default dev values.
+
+    If backend/.env isn't loaded (python-dotenv missing or not run), the
+    defaults below are used and Google will reject the OAuth flow — surfacing
+    as "Could not reach Google sign-in" on the frontend.
+    """
+    providers = getattr(settings, "SOCIALACCOUNT_PROVIDERS", {})
+    google_cfg = providers.get("google", {})
+    app = google_cfg.get("APP", {})
+    client_id = app.get("client_id", "")
+    secret = app.get("secret", "")
+
+    warnings: list[Warning] = []
+    if client_id == "dev-google-client-id":
+        warnings.append(
+            Warning(
+                "GOOGLE_CLIENT_ID is not set — using default dev value. "
+                "Google OAuth sign-in will fail. Set GOOGLE_CLIENT_ID in backend/.env "
+                "or as an environment variable.",
+                hint="cp backend/.env.example backend/.env and fill in GOOGLE_CLIENT_ID.",
+                id="common.W001",
+            )
+        )
+    if secret == "dev-google-client-secret":
+        warnings.append(
+            Warning(
+                "GOOGLE_CLIENT_SECRET is not set — using default dev value. "
+                "Google OAuth sign-in will fail. Set GOOGLE_CLIENT_SECRET in backend/.env "
+                "or as an environment variable.",
+                hint="cp backend/.env.example backend/.env and fill in GOOGLE_CLIENT_SECRET.",
+                id="common.W002",
+            )
+        )
+    return warnings

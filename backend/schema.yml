@@ -445,6 +445,28 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/flyers{id}/export-pdf:
+    post:
+      operationId: flyers_export_pdf_create_2
+      description: |-
+        On-demand flyer PDF export for a single design.
+
+        Generates the requested design at request time — nothing is pre-stored.
+        Returns a single PDF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - flyers
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/flyers{id}/restore:
     post:
       operationId: flyers_restore_create_2
@@ -525,6 +547,28 @@ paths:
       - flyers
       responses:
         '204':
+          description: No response body
+  /api/flyers/{id}/export-pdf:
+    post:
+      operationId: flyers_export_pdf_create
+      description: |-
+        On-demand flyer PDF export for a single design.
+
+        Generates the requested design at request time — nothing is pre-stored.
+        Returns a single PDF.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - flyers
+      security:
+      - {}
+      responses:
+        '200':
           description: No response body
   /api/flyers/{id}/restore:
     post:

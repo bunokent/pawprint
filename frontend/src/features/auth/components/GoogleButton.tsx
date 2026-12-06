@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { authApi, REDIRECT_URI } from "@/features/auth/api";
 import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api/client";
 
 /** Official multicolor Google "G" brand mark (real product icon, own colours). */
 export function GoogleBrandIcon({ size = 18 }: { size?: number }) {
@@ -37,8 +38,12 @@ export function GoogleButton() {
     try {
       const { url } = await authApi.googleUrl(REDIRECT_URI);
       window.location.href = url;
-    } catch {
-      setError("Could not reach Google sign-in. Please try again.");
+    } catch (err: any) {
+      // Surface the backend's error message when available (e.g. misconfigured
+      // OAuth credentials), otherwise fall back to a friendly generic message.
+      const message =
+        err instanceof ApiError ? err.message : "Could not reach Google sign-in. Please try again.";
+      setError(message);
       setPending(false);
     }
   };
