@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.pets",
     "apps.flyers",
     "apps.vision",
+    "apps.adoptions",
 ]
 
 MIDDLEWARE = [
@@ -216,6 +217,17 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Frontend (QR target URLs)
 # ---------------------------------------------------------------------------
 FRONTEND_BASE_URL = os.environ.get("FRONTEND_BASE_URL", "http://localhost:5173")
+
+# ---------------------------------------------------------------------------
+# Email — local Mailpit SMTP on 127.0.0.1:1025 (web UI on :8025)
+# ---------------------------------------------------------------------------
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "127.0.0.1")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "1025"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "0") == "1"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "PawPrint <noreply@pawprint.example>")
 
 # ---------------------------------------------------------------------------
 # AI vision gatekeeper

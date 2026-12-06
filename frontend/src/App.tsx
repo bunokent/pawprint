@@ -8,6 +8,9 @@ import { FlyerEditPage } from "@/features/flyers/pages/FlyerEditPage";
 import { PetMapPage } from "@/pages/PetMapPage";
 import { BuilderWizard } from "@/features/flyers/pages/BuilderWizard";
 import { MyFlyersPage } from "@/features/flyers/pages/MyFlyersPage";
+import { ReviewApplicationsPage } from "@/features/adoptions/pages/ReviewApplicationsPage";
+import { MyApplicationsPage } from "@/features/adoptions/pages/MyApplicationsPage";
+import { ApplyForm } from "@/features/adoptions/components/ApplyForm";
 import { RecentlyDeletedPage } from "@/features/flyers/pages/RecentlyDeletedPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
@@ -27,9 +30,12 @@ export function App() {
         <Route path="flyers" element={<GalleryPage />} />
         <Route path="flyers/:id/edit" element={<FlyerEditPage />} />
         <Route path="flyers/:id" element={<FlyerDetailPage />} />
+        <Route path="flyers/:id/apply" element={<ApplyForm />} />
         <Route path="map" element={<PetMapPage />} />
         <Route path="builder" element={<BuilderWizard />} />
         <Route path="my-flyers" element={<MyFlyersPage />} />
+        <Route path="my-flyers/applications" element={<ReviewApplicationsPage />} />
+        <Route path="my-applications" element={<MyApplicationsPage />} />
         <Route path="my-flyers/deleted" element={<RecentlyDeletedPage />} />
         <Route path="auth/login" element={<LoginPage />} />
         <Route path="auth/register" element={<RegisterPage />} />

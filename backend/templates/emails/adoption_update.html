@@ -1,12 +1,13 @@
-{% extends "emails/base.html" %}
+{% extends "emails/base_adoption.html" %}
 
 {% block content %}
-  <h2>Hello {{ applicant_name|default:"there" }},</h2>
-  <p class="lead">{{ email_subhead }}</p>
+  <p class="lead">Hello {{ applicant_name|default:"there" }},</p>
+  <p class="pet-badge">Application update</p>
+  <p>{{ email_subhead }}</p>
   {% if pet_name and pet_name != "a pet" %}
     <p>Pet: <strong>{{ pet_name }}</strong></p>
   {% endif %}
-  <p>You can manage your applications anytime from your dashboard.</p>
+  <p>Many other pets are still waiting for a home — you can apply again anytime.</p>
 {% endblock %}
 
 {% comment %}

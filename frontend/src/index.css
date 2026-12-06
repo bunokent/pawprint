@@ -627,6 +627,152 @@ html[data-theme="dark"] .leaflet-control-attribution a { color: #a3d1bd; }
   .confirm-dialog__backdrop, .confirm-dialog { animation: none; }
 }
 
+/* Application decision dialog — accept / reject / contact (replaces delete-only confirm dialog) */
+.application-decision__backdrop {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgb(28 20 16 / 0.5); backdrop-filter: blur(6px);
+  animation: backdrop-fade 180ms ease both;
+}
+.application-decision {
+  width: min(520px, 100%); padding: 28px; border-radius: var(--radius-lg);
+  background: #fff; border: 1px solid var(--color-line); box-shadow: var(--shadow-lift);
+  animation: dialog-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+html[data-theme="dark"] .application-decision { background-color: var(--color-surface); color: var(--color-ink); }
+.application-decision__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; margin-bottom: 16px; border-radius: 999px;
+  background: rgb(47 111 94 / 0.1); color: var(--color-sage-deep);
+}
+.application-decision--kind-emergency .application-decision__icon { background: rgb(179 38 30 / 0.1); color: var(--color-emergency-deep); }
+.application-decision--kind-secondary .application-decision__icon { background: var(--color-surface); color: var(--color-muted); }
+.application-decision__title { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; color: var(--color-ink); }
+.application-decision__body { margin: 0 0 22px; font-size: 15px; line-height: 1.55; color: var(--color-muted); }
+.application-decision__actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.application-decision__actions .btn {
+  min-width: 0; max-width: 100%; height: auto; min-height: 44px;
+  padding-block: 6px; line-height: 1.2; white-space: normal; text-align: center;
+}
+@media (max-width: 640px) {
+  .application-decision__backdrop { padding: 16px; }
+  .application-decision { padding: 22px; }
+  .application-decision__actions { flex-direction: column-reverse; }
+  .application-decision__actions .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .application-decision__backdrop, .application-decision { animation: none; }
+}
+
+/* Application cards — adoption review */
+.application-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr));
+  gap: 20px;
+  margin-top: 8px;
+}
+.application-card {
+  display: flex; flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-left-width: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.application-card[data-status="pending"] { border-left-color: var(--color-amber); }
+.application-card[data-status="accepted"] { border-left-color: var(--color-found); }
+.application-card[data-status="rejected"] { border-left-color: var(--color-terracotta); }
+.application-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-line);
+  box-shadow: var(--shadow-lift);
+}
+.application-card__photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface);
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
+}
+.application-card__photo img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.application-card:hover .application-card__photo img { transform: scale(1.04); }
+.application-card__photo-initial {
+  display: grid; place-items: center;
+  width: 100%; height: 100%;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: 700 28px/1 var(--font-display);
+}
+.application-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+.application-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.application-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: flex-end;
+  min-width: 320px;
+  width: auto;
+  flex-shrink: 0;
+}
+.application-card__badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.application-card__pet { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.2; color: var(--color-ink); overflow-wrap: anywhere; letter-spacing: -0.01em; }
+.application-card__species { margin: 0; color: var(--color-muted-strong); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; letter-spacing: 0.02em; }
+.application-card__applicant { display: flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.application-card__applicant-icon { flex: none; color: var(--color-muted); }
+.application-card__applicant-name { color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.application-card__applicant-separator { color: var(--color-muted); }
+.application-card__message { margin: 0; color: var(--color-ink); font-size: 13.5px; line-height: 1.5; font-style: italic; overflow-wrap: anywhere; }
+.application-card__date { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--color-muted); font-size: 12.5px; line-height: 1.4; }
+.application-card__date-icon { color: var(--color-muted); flex: none; }
+.application-card__details-label { margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted); }
+.application-card__details {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+}
+.application-card__details-inner { padding: 10px 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.application-card__detail { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.application-card__detail-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); line-height: 1; }
+.application-card__detail-value { font-size: 13.5px; color: var(--color-ink); line-height: 1.4; overflow-wrap: anywhere; }
+.application-card__actions { display: flex; flex-direction: column; gap: 8px; }
+.application-card__actions .btn { width: 100%; }
+
+@media (min-width: 900px) {
+  .application-card__body { flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 20px; }
+  .application-card__info { padding-right: 20px; border-right: 1px solid var(--color-line); }
+  .application-card__meta { padding-left: 20px; }
+}
+
+@media (max-width: 899px) {
+  .application-grid { grid-template-columns: 1fr; gap: 16px; }
+  .application-card__body { padding: 16px; flex-direction: column; }
+  .application-card__meta { width: 100%; }
+  .application-card__details-inner { grid-template-columns: 1fr; gap: 10px; }
+}
+
+.application-card--skeleton .application-card__photo { aspect-ratio: auto; height: 180px; }
+.application-card--skeleton .application-card__photo-initial { display: none; }
+
+/* No-violet check — adoption mode uses sage/terracotta, never violet. */
+html[data-theme="dark"] .application-card__details { background: rgb(28 20 16 / 0.25); }
+
+
 /* Nav — compact bar on desktop, one full-screen menu on phones */
 .nav { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--color-paper) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-line); }
 .nav-inner { height: 72px; display: flex; align-items: center; gap: 24px; }

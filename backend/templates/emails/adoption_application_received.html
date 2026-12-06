@@ -1,15 +1,21 @@
-{% extends "emails/base.html" %}
+{% extends "emails/base_adoption.html" %}
 
 {% block content %}
-  <h2>Hello {{ owner_name }},</h2>
-  <p class="lead">Someone wants to adopt <strong>{{ pet_name }}</strong>.</p>
-  <p><strong>{{ applicant_name }}</strong> has submitted an adoption application for your pet.</p>
+  <p class="lead">Hello <strong>{{ owner_name }}</strong>,</p>
+  <p><strong>{{ applicant_name }}</strong> wants to adopt <strong>{{ pet_name }}</strong>.</p>
+  <p class="pet-badge">Adoption application received</p>
   {% if message %}
-    <p>Their message: <em>{{ message }}</em></p>
+    <div class="info">
+      <div class="info-row"><span class="label">Their message</span><span class="value">{{ message }}</span></div>
+      <div class="info-row"><span class="label">Home type</span><span class="value">{{ home_type|default:"Not specified" }}</span></div>
+      <div class="info-row"><span class="label">Has yard</span><span class="value">{{ has_yes_no }}</span></div>
+      <div class="info-row"><span class="label">Other pets</span><span class="value">{{ other_pets_yes_no }}</span></div>
+      <div class="info-row"><span class="label">Children in home</span><span class="value">{{ children_yes_no }}</span></div>
+    </div>
   {% endif %}
-  <p>Review all applications and choose the right home from your dashboard.</p>
+  <p>Review all applications and choose the right home for {{ pet_name }}.</p>
 {% endblock %}
 
 {% comment %}
-  Context: owner_name, pet_name, applicant_name, message, cta_url, cta_label
+  Context: owner_name, pet_name, applicant_name, message, home_type, has_yes_no, other_pets_yes_no, children_yes_no, cta_url, cta_label
 {% endcomment %}

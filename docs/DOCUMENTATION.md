@@ -163,6 +163,11 @@ consumed by the frontend via `openapi-typescript` → `frontend/src/lib/api/sche
 | `GET /api/flyers/mine` | Auth | Creator's own flyers (excludes soft-deleted flyers) |
 | `POST /api/pets/photos` | Auth | YOLO-World-gated photo upload (10/min); response also carries CLIP `breed`/`breed_confidence`/`color`/`color_confidence` |
 | `POST /api/pets` | Auth | Create pet record (links an uploaded photo) |
+| `POST /api/adoptions` | Auth | Adopter applies to adopt a pet from an outreach flyer; notifies the owner by email |
+| `GET /api/adoptions/review?flyer={id}` | Auth (owner) | Applications for the owner's outreach flyer(s), newest first; `?flyer=` filters to one pet |
+| `GET /api/adoptions/mine` | Auth | The authenticated adopter's own applications, newest first |
+| `POST /api/adoptions/review/{id}/action` | Auth (owner) | Accept or reject one application (`status: accepted|rejected`); accepting auto-declines the rest for that pet; the owner gets a confirmation email and the applicant gets an outcome email |
+| `POST /api/adoptions/review/{id}/contact` | Auth (owner) | Emails the applicant inviting them to get in touch |
 | `GET /api/health` | Public | Liveness probe |
 | `GET /api/schema` | Public | drf-spectacular OpenAPI schema |
 
@@ -471,7 +476,12 @@ exactly rather than silently rewriting a password.
   soft-deleted flyers; each card keeps its photo, mode/status badges, pet details and deletion date,
   with a 44px selection checkbox over the photo and Restore / Delete permanently actions in a compact
   pair, while the bulk toolbar moves from a desktop split bar to a stacked panel with two 44px action
-  columns on phones), `/auth/login`
+  columns on phones), `/my-flyers/applications` (Adoption applications — the pet owner reviews
+  applications for their outreach flyers, one per pet page or all at once; each card shows the pet
+  photo, name, species·breed·color, applicant name + email, a short application summary (home type,
+  yard, experience, other pets, children), the application message and date, and Accept / Decline /
+  Contact applicant actions behind an alertdialog; accepting one applicant auto-declines the rest
+  for that pet), `/auth/login`
   (also handles the Google `?code=` callback), `/auth/register`, `/settings` (profile
   settings: avatar upload with local preview + `PATCH /api/auth/profile` for display
   name/phone, read-only email). The header nav links Flyers, **Pet map**, the avatar + display
@@ -1924,3 +1934,19 @@ rendering. Application data and schema are unchanged; only test-mode settings an
   Rows whose bytes exist nowhere (25) still 404 until the photo is re-uploaded.
   Verified: upload → `0600` file, signed GET 200, unsigned GET 404, command idempotent
   on re-run, `ruff check`/`mypy apps/common` clean, `manage.py check` green. Committed.
+- **Phase 68** — Adoption applications page elevated (frontend + backend).
+  The owner-facing adoption applications review page (`/my-flyers/applications` and
+  `?flyer=` per pet) now shows a real pet photograph on every application card instead of
+  an initial-letter placeholder, fixes the applicant name/email running together ("Rose
+  Pharmacyitsmerose1m@gmail.com" → "Rose Pharmacy · itsmerose1m@gmail.com"), and surfaces
+  the application summary the owner needs to decide: home type, yard, experience with pets,
+  other pets and children in home — all already returned by the API but previously hidden.
+  The delete-only `ConfirmDeleteDialog` was replaced by a dedicated `ApplicationDecisionDialog`
+  with the right icon, title and copy for Accept (sage / shield), Reject (emergency / X) and
+  Contact (secondary / mail) actions. Backend: `PetSummarySerializer` now exposes
+  `photo_path` plus a short-lived signed `photo_url` (`storage.signed_url`) so the card can
+  render the pet's private photo through `/private-media/`. Verified `tsc -b --noEmit` +
+  `vite build` clean, `ruff check apps/adoptions/serializers.py` and `mypy apps/adoptions`
+  clean; docs PDF regenerated. Committed.
+
+- **Phase 69** — Adoption email notifications (all three adoption flow emails go out via Mailpit). Added `DEFAULT_FROM_EMAIL` and SMTP config (`EMAIL_HOST`/`EMAIL_PORT` → Mailpit `127.0.0.1:1025`) to `config/settings.py` and both `.env` files so the backend can send mail. Created `templates/emails/base_adoption.html` — a sage/teal/terracotta adoption-outgoing palette (warm cream ground, sage banner, terracotta CTA pill) per the `taste` skill's adoption mode — plus `adoption_accepted_owner.html` for the new owner-acceptance confirmation. Updated `adoption_application_received.html`, `adoption_accepted.html` and `adoption_update.html` to extend the adoption base with richer copy (pet badge, info card with home/yard/other-pets/children). Added Celery task `notify_owner_of_acceptance` in `apps/adoptions/tasks.py`, wired into `AdoptionApplicationActionView` so when the owner accepts an applicant they receive a confirmation email in Mailpit (the applicant already gets the outcome email, and the contact action already emails the applicant). The full adoption email loop now works: apply → owner notified; contact → applicant notified; accept → owner confirmed + applicant accepted. Verified `tsc -b --noEmit` + `vite build` clean, `ruff check apps/adoptions/` and `mypy apps/adoptions` clean, `python -m py_compile` on the changed modules. Docs PDF regenerated.

@@ -16,12 +16,16 @@ def _app_url(path: str) -> str:
     return base.rstrip("/") + path
 
 
+def _yes_no(value: bool) -> str:
+    return "Yes" if value else "No"
+
+
 @shared_task(name="apps.adoptions.tasks.notify_owner_of_application", bind=True, max_retries=3)
 def notify_owner_of_application(self, application_id: str) -> dict:
     """Email the pet owner when someone applies to adopt their pet."""
     try:
         application = (
-            AdoptionApplication.objects.select_related(
+            AdoptionApplication.objects.select_related(  # type: ignore[attr-defined]
                 "flyer__pet", "flyer__creator", "applicant"
             )
             .get(pk=application_id)
@@ -46,6 +50,10 @@ def notify_owner_of_application(self, application_id: str) -> dict:
             "pet_name": pet.name or "your pet",
             "applicant_name": application.applicant.display_name or application.applicant.email,
             "message": application.message or "",
+            "home_type": application.home_type.replace("_", " ").title() if application.home_type else "Not specified",
+            "has_yes_no": _yes_no(application.has_yard),
+            "other_pets_yes_no": _yes_no(application.other_pets),
+            "children_yes_no": _yes_no(application.children_in_home),
             "cta_url": _app_url("/my-flyers/applications"),
             "cta_label": "Review applications",
             "footer_note": "PawPrint · pawprint.example — you're receiving this because you listed a pet for adoption.",
@@ -55,12 +63,48 @@ def notify_owner_of_application(self, application_id: str) -> dict:
     return {"application_id": application_id, "status": "owner_notified"}
 
 
+@shared_task(name="apps.adoptions.tasks.notify_owner_of_acceptance", bind=True, max_retries=3)
+def notify_owner_of_acceptance(self, application_id: str) -> dict:
+    """Email the pet owner when they accept an adopter (confirmation + next steps)."""
+    try:
+        application = (
+            AdoptionApplication.objects.select_related(  # type: ignore[attr-defined]
+                "flyer__pet", "flyer__creator", "applicant"
+            )
+            .get(pk=application_id)
+        )
+    except AdoptionApplication.DoesNotExist:
+        return {"application_id": application_id, "status": "missing"}
+
+    owner = application.flyer.creator
+    pet = application.flyer.pet
+    applicant = application.applicant
+    subject = f"You accepted an adopter for {pet.name or 'your pet'}"
+    send_html_mail(
+        subject=subject,
+        template_name="emails/adoption_accepted_owner.html",
+        context={
+            "email_headline": "Adopter accepted",
+            "email_subhead": f"{pet.name or 'Your pet'} now has an approved home.",
+            "email_kicker": "PawPrint · Adoption",
+            "pet_name": pet.name or "your pet",
+            "applicant_name": applicant.display_name or applicant.email,
+            "applicant_email": applicant.email,
+            "cta_url": _app_url("/my-flyers/applications"),
+            "cta_label": "Review applications",
+            "footer_note": "PawPrint · pawprint.example — the adopter has been notified and will reach out to you.",
+        },
+        to=[owner.email],
+    )
+    return {"application_id": application_id, "status": "owner_acceptance_notified"}
+
+
 @shared_task(name="apps.adoptions.tasks.notify_applicant_of_outcome", bind=True, max_retries=3)
 def notify_applicant_of_outcome(self, application_id: str) -> dict:
     """Email the applicant when their application is accepted or rejected."""
     try:
         application = (
-            AdoptionApplication.objects.select_related("flyer__pet", "applicant")
+            AdoptionApplication.objects.select_related("flyer__pet", "applicant")  # type: ignore[attr-defined]
             .get(pk=application_id)
         )
     except AdoptionApplication.DoesNotExist:
@@ -112,7 +156,7 @@ def send_owner_contact_email(self, application_id: str) -> dict:
     """Tell the applicant the owner wants to contact them (they converse via email)."""
     try:
         application = (
-            AdoptionApplication.objects.select_related("flyer__pet", "applicant")
+            AdoptionApplication.objects.select_related("flyer__pet", "applicant")  # type: ignore[attr-defined]
             .get(pk=application_id)
         )
     except AdoptionApplication.DoesNotExist:

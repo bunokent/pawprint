@@ -350,6 +350,28 @@ export interface paths {
         patch: operations["flyers_edit_partial_update_2"];
         trace?: never;
     };
+    "/api/flyers{id}/export-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description On-demand flyer PDF export for a single design.
+         *
+         *     Generates the requested design at request time — nothing is pre-stored.
+         *     Returns a single PDF.
+         */
+        post: operations["flyers_export_pdf_create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/flyers{id}/restore": {
         parameters: {
             query?: never;
@@ -417,6 +439,28 @@ export interface paths {
         head?: never;
         /** @description PATCH/DELETE restricted to the creator (IsOwnerOrReadOnly). */
         patch: operations["flyers_edit_partial_update"];
+        trace?: never;
+    };
+    "/api/flyers/{id}/export-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description On-demand flyer PDF export for a single design.
+         *
+         *     Generates the requested design at request time — nothing is pre-stored.
+         *     Returns a single PDF.
+         */
+        post: operations["flyers_export_pdf_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/flyers/{id}/restore": {
@@ -1333,6 +1377,26 @@ export interface operations {
             };
         };
     };
+    flyers_export_pdf_create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     flyers_restore_create_2: {
         parameters: {
             query?: never;
@@ -1414,6 +1478,26 @@ export interface operations {
         };
     };
     flyers_edit_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    flyers_export_pdf_create: {
         parameters: {
             query?: never;
             header?: never;
