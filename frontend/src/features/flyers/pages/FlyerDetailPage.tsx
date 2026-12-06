@@ -116,6 +116,7 @@ export function FlyerDetailPage() {
                     text: shareText,
                     qrValue: qrTarget || shareUrl,
                     imageUrl: flyer.export_png_url || undefined,
+                    photoUrl: flyer.photo_url || undefined,
                   }}
                 />
               </div>
@@ -152,7 +153,7 @@ export function FlyerDetailPage() {
                   <p className="t-label">{emergency ? "Last seen" : "Found at"}</p>
                   <p className="t-body" style={{ fontWeight: 600 }}>
                     {flyer.last_seen_location}
-                    {flyer.last_seen_date ? ` — ${formatDate(flyer.last_seen_date)}` : ""}
+                    {flyer.last_seen_date ? ` — ${formatDateOnly(flyer.last_seen_date)}` : ""}
                   </p>
                 </div>
               )}

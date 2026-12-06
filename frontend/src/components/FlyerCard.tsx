@@ -5,7 +5,7 @@ import { useAuth } from "@/stores/auth";
 import type { Flyer } from "@/features/flyers/api";
 import { isFlyerEditable, isFlyerOwner } from "@/features/flyers/edit-helpers";
 import { ModeBadge, StatusBadge } from "@/components/ui/badge";
-import { formatDate, petDisplayName } from "@/lib/utils";
+import { formatDateOnly, petDisplayName } from "@/lib/utils";
 
 export function FlyerCard({ flyer }: { flyer: Flyer }) {
   const emergency = flyer.mode === "emergency";
@@ -99,7 +99,7 @@ export function FlyerCard({ flyer }: { flyer: Flyer }) {
               }}
             >
               <Calendar size={12} style={{ flexShrink: 0 }} />
-              <span>{emergency ? "Last seen" : "Found"} {formatDate(flyer.last_seen_date)}</span>
+              <span>{emergency ? "Last seen" : "Found"} {formatDateOnly(flyer.last_seen_date)}</span>
             </p>
           )}
 

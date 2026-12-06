@@ -222,6 +222,19 @@ exactly rather than silently rewriting a password.
   same target as an SVG data-URL QR (`QrImage`) inside the share menu's QR modal (with a PNG
   download) and inside the A4 export — the QR is **print/modal-only** on screen, never a raw
   block on the sheet.
+- The QR modal's **Download QR (PNG)** link is a primary `Button asChild` anchor (ink surface,
+  paper text). The photo-corner share override in `index.css` is scoped to
+  `.flyer-sheet__share .share-menu > .btn` so it only repaints the share trigger; an unscoped
+  `.flyer-sheet__share .btn` rule previously cascaded into the modal and flattened the primary
+  background to `--color-paper`, leaving paper-on-paper text in both light and dark themes.
+- **Sharing carries the flyer image.** `lib/share.ts` resolves the best attachment —
+  `export_png_url` (the generated A4 image), then the pet `photo_url`, then the QR PNG — into a
+  `File`. The menu's single **Share via…** action calls `navigator.share` with that file, so the
+  OS share sheet lists the installed apps and the target app's composer opens with the flyer
+  image already attached; browsers without file sharing still receive the title, text and link.
+  The menu intentionally has no per-network buttons (Facebook / Instagram / X / WhatsApp): the
+  native share sheet is the only web path that can attach the image, and no browser API can
+  auto-publish to those accounts. **Copy link** and the QR modal with its PNG download remain.
 - On create/update, `FlyerService` dispatches Celery task `generate_flyer_assets` (queue
   `flyers`): renders the HTML flyer template with WeasyPrint to A4 PDF + Playwright A4@300dpi
   PNG, saves both privately under `flyers/{creator_id}/{losts|adoptions|found}/{flyer_id}/`,
@@ -411,9 +424,9 @@ exactly rather than silently rewriting a password.
   current `flyers/{user}/{category}/{uuid}.jpg` layout (updating `Pet.photo_path` /
   `PetPhoto.photo_path`).
 - **QR distribution**: the print sheet renders an SVG QR (`QrImage`), while the Share menu
-  renders a downloadable PNG, attaches it to the native Web Share sheet where supported, and
-  pre-fills social share intents. No third-party transaction or webhook credentials remain in
-  `backend/.env.example` or CI.
+  renders a downloadable PNG and shares the full flyer image through the native Web Share sheet
+  where supported (with the QR PNG as the last-resort attachment). No third-party transaction or
+  webhook credentials remain in `backend/.env.example` or CI.
 - **Schema drift**: cleanup migrations drop the retired reward and webhook tables plus their
   stale `django_migrations` records while preserving earlier migration history. `schema.yml`
   and `src/lib/api/schema.d.ts` are regenerated from the remaining API surface.
@@ -432,7 +445,7 @@ exactly rather than silently rewriting a password.
   species** — the species row is built from the distinct `pet.species` values saved in the DB
   for the mapped flyers, and the two filters combine, with a "No pets match these filters"
   empty state + Clear filters reset; if the map cannot be created it renders the
-  same pins as a list), `/flyers/:id` Public Flyer + **one large photo** with a full-screen viewer (`components/PhotoGallery.tsx`, fed by `flyer.photo_url` with a `photo_urls[0]` legacy fallback, no count/thumbnails) + **Share flyer** menu (`components/ShareMenu.tsx` + `lib/share.ts`: native Web Share API with the QR PNG attached where supported, Facebook/X/WhatsApp share intents, Instagram via native image share or copy-caption-and-open, copy-link, and a QR modal with PNG download — browsers cannot auto-post to social accounts, the intents/share sheet pre-fill the composer instead; the QR lives in that modal and in the A4 PDF) + A4 PDF download + owner resolve (now a deliberate **double click** — "Click again to confirm", armed 4 s, disarmed on blur — on both the detail page and the owner card) / delete
+  same pins as a list), `/flyers/:id` Public Flyer + **one large photo** with a full-screen viewer (`components/PhotoGallery.tsx`, fed by `flyer.photo_url` with a `photo_urls[0]` legacy fallback, no count/thumbnails) + **Share flyer** menu (`components/ShareMenu.tsx` + `lib/share.ts`: one native Web Share action with the flyer image attached, copy-link, and a QR modal with PNG download — no per-network buttons; browsers cannot auto-post to social accounts, the share sheet is as close as the web allows; the QR lives in that modal and in the A4 PDF) + A4 PDF download + owner resolve (now a deliberate **double click** — "Click again to confirm", armed 4 s, disarmed on blur — on both the detail page and the owner card) / delete
   (delete opens the custom `ConfirmDeleteDialog` — `src/components/ui/confirm-dialog.tsx`,
   an `alertdialog` with Escape/backdrop cancel and focus restore — never `window.confirm`;
   deleting now soft-deletes the flyer into Recently Deleted at `/my-flyers/deleted`, where it
@@ -482,22 +495,26 @@ exactly rather than silently rewriting a password.
   Leaflet (OpenStreetMap) map with a **draggable pin** plus Nominatim address suggestions on
   the text input; dropping the pin reverse-geocodes the address and the form stores
   `last_seen_location` + `location_lat`/`location_lng`, and a saved pin is put back on the map
-  when a draft resumes. If the map cannot be created (jsdom
+  when a draft resumes. An empty field with no restored pin defaults to the device's current
+  position: the picker asks for one geolocation fix, centres the map/pin there and
+  reverse-geocodes the address. A saved pin, an existing address, early typing or pin movement
+  always wins, and a denied/unavailable permission quietly keeps the default map centre. If the
+  map cannot be created (jsdom
   unit tests) it degrades to a plain address input under the same id (`flyer-loc` /
   `flyer-loc-found`) with null coordinates. Maps plumbing lives in `src/lib/maps.ts` —
   `leaflet` npm dependency (+ `@types/leaflet`, `leaflet/dist/leaflet.css`), OSM tile-layer
   `createMap`, Nominatim `searchAddress`/`reverseGeocode`, circular photo `divIcon` pins
   (`petPinIcon`) and the draggable teardrop (`createDropMarker`) — no API key. Found mode
-  shows Location found / Date & time found / Description.
+  shows Location found / Date found / Description.
   Auth forms use icon inputs
   (`IconInput` in `components/ui/field.tsx`): a Mail icon on email fields, a Lock icon
   plus an Eye/EyeOff **show/hide password toggle** (a real button with an accessible name
   and `aria-pressed`) on password fields via `PasswordInput`, a User icon on the
   display-name field, and the official multicolor Google "G" brand mark on the
   `GoogleButton` sign-in button.
-- Shared form validation lives in `src/lib/validation.ts`: `datetime-local` values must be real
-  calendar dates and cannot be more than 5 minutes in the future; lost/found modes require
-  location + date/time while adoptable leaves them optional (the UI hides them); emails are
+- Shared form validation lives in `src/lib/validation.ts`: `date` values must be real
+  calendar dates and cannot be later than today; lost/found modes require
+  location + date while adoptable leaves them optional (the UI hides them); emails are
   trimmed before validation; phones accept Philippine mobile/landline shapes with common
   separators (local `0`, `63` or `+63` prefixes) and cap at 32 characters, mirroring the backend's
   django-phonenumber-field rule while the API remains authoritative; ages are whole years 0–50;
@@ -515,7 +532,7 @@ exactly rather than silently rewriting a password.
   works), `useOptimistic` publishing card on flyer create, ref-as-prop, React Compiler in
   `vite.config.ts`. TanStack Query
   `queryOptions` factories. Zod + RHF forms.
-  QR codes rendered as SVG data-URLs (`src/components/QrImage.tsx`) and as shareable/downloadable PNGs via the `qrcode` package (`src/lib/share.ts`, used by the Share menu's QR modal and Web Share file attachment).
+  QR codes rendered as SVG data-URLs (`src/components/QrImage.tsx`) and as shareable/downloadable PNGs via the `qrcode` package (`src/lib/share.ts`, used by the Share menu's QR modal and as the last-resort Web Share attachment).
   `@media print` fallback (`@page { size: A4 }`, hidden `.no-print` chrome, flat `.flyer-sheet`);
   the primary A4 output is the generated PDF, so there is no browser Print or PNG button.
 - Dev proxy: Vite proxies `/api`, `/media`, `/private-media`, `/ws` to the backend; the
@@ -529,6 +546,8 @@ exactly rather than silently rewriting a password.
   and progress semantics, and reduced-motion fallbacks. Its preview prefers a fresh blob URL, then
   the full signed photo URL, then the thumbnail: the thumbnail is produced asynchronously by Celery,
   so using it first made a just-uploaded photo briefly show "Could not load photo" until a reload.
+  The processing status card uses the shared surface/line tokens rather than a light-only paper
+  fill, so its title, progress track and step markers stay legible in dark mode too.
 - Responsive system (`src/index.css` + `components/layout/AppShell.tsx`): every route shares one
   fluid type scale, a 24px phone gutter (`.wrap`), section rhythm (`.page-section`, `.section-head`),
   card/filter/map/modal grids, and a single rule set for 44px tap targets. On phones the compact
@@ -546,8 +565,10 @@ exactly rather than silently rewriting a password.
 Full automated backend and browser test suites have been removed. The repository retains
 static and build checks (`ruff check .` and `mypy apps` in `backend/`, plus `npm run lint`
 and `npm run build` in `frontend/`) plus two targeted suites: `npm test` in `frontend/`
-compiles and checks the pure flyer-edit helpers (6 tests for owner matching, `datetime-local`
-conversion, tag text, the required photo and resolved-flyer editability), and
+compiles and checks the pure flyer-edit helpers (6 tests for owner matching, `date`
+conversion, tag text, the required photo and resolved-flyer editability) and runs
+source-contract tests for the map stack, responsive cards, share menu, the location
+picker's current-location default and the photo-check card's dark-mode tokens (31 tests), and
 `python -m unittest apps.flyers.test_photo_keys apps.flyers.test_edit_rules` in `backend/` checks
 the pure replacement-photo key, found-name, required-photo and resolved-flyer rules (12 tests).
 GitHub Actions runs the static/build checks on pushes and pull requests.
@@ -587,6 +608,17 @@ The Recently Deleted responsive pass adds `frontend/tests/recently-deleted-card-
 selection target, and the phone toolbar/grid/action rules). A follow-up desktop-overlap test brings
 `npm test` to 18/18. Verified
 `npm run lint`, `npm run build`, `npm test` and `npm run docs:pdf` after the change.
+The QR-download contrast fix adds `frontend/tests/share-menu-qr-button.test.mjs` (2 tests: the
+share override must stay scoped to `.share-menu > .btn`, and the modal download must remain a
+primary variant with ink background / paper text), bringing `npm test` to 20/20. The result was
+confirmed in the running app with Chrome DevTools: light mode renders `#fffdf8` on `#1c1410`
+and dark mode `#171b18` on `#f4f0e7`.
+The share menu now exposes only the native share action, copy-link and the QR modal.
+`frontend/tests/share-menu-native.test.mjs` (5 tests) pins the absence of the
+Facebook/Instagram/X/WhatsApp rows, the retained native-share/copy/QR controls, the
+export → pet photo → QR attachment order, the `navigator.share` file payload, and the
+detail-page image inputs; `npm test` is 25/25. A DevTools run confirmed `navigator.share`
+receives the flyer `File` with the caption and URL.
 
 Shell scripts are verified separately: `.gitattributes` pins `*.sh` to LF so a Windows
 checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would reject
@@ -594,6 +626,77 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
 `git ls-files --eol '*.sh'` (expect `w/lf`) and `sh -n` on each script inside a Linux shell.
 
 ## 12. Tutorial (Living Build Log)
+
+- **The photo-check card is readable in dark mode** — The "Saving securely" processing card was
+  painted with a hard-coded light paper fill and a white border while its title used the theme
+  ink token, so in dark mode the near-white text sat on a near-white card, and the progress track
+  and 4-step row faded out. The card now uses the shared `--color-surface` + `--color-line` recipe,
+  the progress track uses `--color-line`, and the completed-step check uses `--color-paper` against
+  the sage fill. `frontend/tests/photo-upload-dark-mode.test.mjs` pins the theme-token contract and
+  rejects hard-coded light surfaces; `npm test` is 31/31. Verified with `npm run lint`,
+  `npm run build` and `npm run docs:pdf`. Committed.
+
+- **An empty location now defaults to the current position** — `LocationPicker` requests one
+  `navigator.geolocation.getCurrentPosition` fix when the address is empty and no saved pin is
+  restored, centres the Leaflet map and draggable pin on it, reverse-geocodes the address and
+  fills the field with the returned `lat`/`lng`. A restored draft pin, existing text, typing,
+  choosing a suggestion or moving the pin takes precedence, and a denied/timed-out permission
+  quietly keeps the Manila default centre so the form is never blocked.
+  `frontend/tests/location-picker-current.test.mjs` pins the current-position call, the saved-input
+  guards and the denial fallback; `npm test` is 29/29. Verified with `npm run lint`,
+  `npm run build` and `npm run docs:pdf`. Committed.
+
+- **Last seen / found now records only a calendar date** — The builder wizard and the owner
+  edit form replace the `datetime-local` control with a native `date` field, so users pick a day
+  without a time; labels read **Last seen date** / **Date found**. The shared form schema
+  (`dateInputSchema` in `src/lib/validation.ts`) rejects impossible calendar days and anything
+  later than today, replacing the old 5-minute time tolerance. `toDateInput`/`toIsoDate` in
+  `edit-helpers.ts` convert between the input's `YYYY-MM-DD` and the API's ISO timestamp at local
+  midnight, and both builder create and owner PATCH use them. Saved dates now render date-only on
+  cards, the detail page and map popups via `formatDateOnly`, while `formatDate` stays for
+  created/deleted timestamps. Backend error copy dropped the time wording. Verified with
+  `npm test` (25/25), `npm run lint`, `npm run build`,
+  `python -m unittest apps.flyers.test_photo_keys apps.flyers.test_edit_rules` (12/12),
+  `ruff check .` and `mypy apps`. Committed.
+
+- **The share menu is native-only** — The Facebook, Instagram, X and WhatsApp rows are gone;
+  the menu now offers **Share via…** (the OS share sheet), **Copy link** and the **QR code**
+  modal. The native action still resolves the best attachment (`export_png_url` → pet
+  `photo_url` → QR PNG) and calls `navigator.share` with the flyer `File`, so a phone composer
+  opens with the image attached. Removing the per-network rows also removed the desktop
+  composer/clipboard fallback, `shareToPlatform`, the network URLs, the status toast and its
+  CSS. `frontend/tests/share-menu-native.test.mjs` replaces the platform test (same 5-test
+  count) and pins the absent rows, the retained controls, the attachment order and the share
+  payload; `npm test` is 25/25. Verified with `npm run lint`, `npm run build` and
+  `npm run docs:pdf`. Committed.
+
+- **Facebook, Instagram and X now share the flyer image** — The share menu used to open the
+  platform composer with only the link (and Instagram merely copied a caption), so a post never
+  carried the flyer. `lib/share.ts` now resolves the best attachment in order:
+  `export_png_url` (the generated A4 image) → the pet `photo_url` → the QR PNG. On phones the
+  Facebook / Instagram / X rows call `navigator.share` with that `File`, so the installed app's
+  composer opens with the flyer image already attached. On desktop the real web composer opens
+  (Facebook Sharer, X intent, instagram.com) while the caption and flyer image are copied to the
+  clipboard — the image is normalised to PNG (canvas) so Chrome accepts it, downloaded when the
+  clipboard rejects images, and a `role="status"` toast says exactly what was attached, copied or
+  downloaded. The image is prefetched when the menu opens so `navigator.share`/`window.open` stay
+  inside the user gesture. Platform limits are explicit: no browser API can auto-publish to
+  these accounts, so the share sheet/mobile attachment is as automatic as the web permits.
+  `frontend/tests/share-menu-platforms.test.mjs` pins the attachment order, the mobile file
+  payload, the desktop fallback and the detail-page inputs; `npm test` is 25/25. Verified in the
+  live app (mobile share stub received the flyer `File`; desktop fallback reported the download),
+  plus `npm run lint`, `npm run build` and `npm run docs:pdf`. Committed.
+
+- **QR download button text is visible again** — The share menu's QR modal is rendered inside
+  the photo-corner `.flyer-sheet__share` wrapper. A broad `.flyer-sheet__share .btn` rule
+  (specificity 0-2-0) outranked `.btn--primary` (0-1-0) and repainted the modal's Download QR
+  (PNG) anchor with `--color-paper` while its text stayed `--color-paper`, so the label vanished
+  in both themes. The override is now scoped to `.flyer-sheet__share .share-menu > .btn`, so
+  only the share trigger gets the paper treatment and the modal keeps the primary ink surface.
+  `frontend/tests/share-menu-qr-button.test.mjs` pins the scoped selector, the absence of the
+  broad rule and the primary contrast contract; `npm test` is 20/20. Verified in the live app
+  (light `#fffdf8` on `#1c1410`, dark `#171b18` on `#f4f0e7`), plus `npm run lint`,
+  `npm run build` and `npm run docs:pdf`. Committed.
 
 - **Multi-design flyer downloads** — The detail page's "Download PDF" control now lets the
   user choose between two flyer designs before downloading: **Classic** (the original layout)
@@ -673,7 +776,7 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
   elements valid HTML while preserving the whole-card click. The pencil is rendered only when
   `isFlyerOwner(flyer, user)` matches the API's `creator` id, and it is a 44px tap target pinned to
   the photo corner with hover/press feedback and a print-hidden class. `FlyerEditPage` guards the
-  route again (including before auth hydration), prefills the `datetime-local` value via
+  route again (including before auth hydration), prefills the `date` value via
   `toDateTimeLocal`, restores the saved map pin in `LocationPicker`, reuses the builder's
   `flyerSchemaFor(mode)` validation and submits only flyer fields to the existing owner-protected
   `PATCH /flyers/{id}/edit`. Non-owners see a "You can only edit flyers you created" error; the
@@ -711,9 +814,9 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
   Verified `npm run lint` and `npm run build` (only the pre-existing Zod/comment and chunk-size
   warnings); the PDF was regenerated and all changes were left uncommitted at the user's request.
 
-- **Input validation covers every form** — The builder wizard's last-seen/found date & time is now
-  checked against the calendar and the clock: impossible dates are rejected, future timestamps are
-  rejected beyond a 5-minute skew allowance, and lost/found modes require both a date/time and a
+- **Input validation covers every form** — The builder wizard's last-seen/found date is now
+  checked against the calendar and the clock: impossible dates are rejected, future dates are
+  rejected, and lost/found modes require both a date and a
   location while adoptable leaves them optional because those fields are hidden. Shared Zod helpers
   (`src/lib/validation.ts`) also trim emails, accept 7–15-digit phone numbers with common
   separators (≤32 characters), allow whole-year ages 0–50, cap personality tags at 12 × 40
@@ -1092,7 +1195,7 @@ checkout (`core.autocrlf=true`) cannot put CRLF into a script `/bin/sh` would re
   83 Vitest tests green, `tsc -b` clean.
 - **Phase 25** — Found-pet flow + location picker (frontend; originally Google Maps, see
   Phase 27): third mode button "Found pet" (`?mode=found`; step 3 = Location found /
-  Date & time found / Description, no reward, pet status `found`, `location_lat/lng` sent
+  Date found / Description, no reward, pet status `found`, `location_lat/lng` sent
   on create), `LocationPicker` (`src/components/maps/LocationPicker.tsx`) with draggable
   pin + address autocomplete + reverse-geocoded address; falls back to a plain input under
   the same id (`flyer-loc`) when no map is available, so e2e keeps working. Found labels

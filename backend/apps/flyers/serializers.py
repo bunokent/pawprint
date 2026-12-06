@@ -74,7 +74,7 @@ FUTURE_TOLERANCE = timedelta(minutes=5)
 def validate_seen_date(value: datetime | None) -> datetime | None:
     """Reject future timestamps (typo'ed years and impossible 'future sightings')."""
     if value is not None and value > timezone.now() + FUTURE_TOLERANCE:
-        raise serializers.ValidationError("The last seen date and time cannot be in the future.")
+        raise serializers.ValidationError("The date cannot be in the future.")
     return value
 
 
@@ -92,7 +92,7 @@ def validate_details(mode: str, attrs: dict[str, Any], *, instance: Flyer | None
     full_check = instance is None or instance.mode != mode
     for field, message in (
         ("last_seen_location", "Add the location."),
-        ("last_seen_date", "Add the date and time."),
+        ("last_seen_date", "Add the date."),
     ):
         if not full_check and field not in attrs:
             continue

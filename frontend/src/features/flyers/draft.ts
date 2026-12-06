@@ -110,9 +110,11 @@ function asPetValues(value: unknown): PetDraftValues {
 
 function asFlyerValues(value: unknown): FlyerDraftValues {
   if (!isRecord(value)) return blankFlyerValues();
+  // Older drafts stored a datetime-local value; the date input only keeps the day.
+  const lastSeenDate = asString(value.last_seen_date).slice(0, 10);
   return {
     last_seen_location: asString(value.last_seen_location),
-    last_seen_date: asString(value.last_seen_date),
+    last_seen_date: lastSeenDate,
     distinctive_markings: asString(value.distinctive_markings),
     contact_phone: asString(value.contact_phone),
     contact_email: asString(value.contact_email),

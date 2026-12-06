@@ -15,6 +15,15 @@ export function formatDate(iso: string): string {
   });
 }
 
+/** Calendar-day display for date-only fields such as last seen / date found. */
+export function formatDateOnly(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 /**
  * Display name for a pet — found-pet reports have no name (the owner is
  * unknown), so they fall back to "Found pet".

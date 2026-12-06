@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ModeBadge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState, ErrorBox, Skeleton } from "@/components/ui/feedback";
 import { createMap, groupPins, petPinIcon, pinRingColor, stackPinIcon, type PinGroup } from "@/lib/maps";
-import { formatDate, petDisplayName } from "@/lib/utils";
+import { formatDateOnly, petDisplayName } from "@/lib/utils";
 
 /** "cat" → "Cat" — species are stored lowercase in the DB. */
 function speciesLabel(species: string): string {
@@ -291,7 +291,7 @@ function PinPopup({ flyer, onClose }: { flyer: Flyer; onClose: () => void }) {
         </p>
 
         <p className="t-small" style={{ margin: 0, color: "var(--color-ink)", lineHeight: 1.45 }}>
-          {flyer.mode === "found" ? "Found" : "Last seen"} {flyer.last_seen_date ? formatDate(flyer.last_seen_date) : "—"}
+          {flyer.mode === "found" ? "Found" : "Last seen"} {flyer.last_seen_date ? formatDateOnly(flyer.last_seen_date) : "—"}
           {flyer.last_seen_location ? ` · ${flyer.last_seen_location}` : ""}
         </p>
 
@@ -338,7 +338,7 @@ function PinList({ flyers, note }: { flyers: Flyer[]; note?: string }) {
                 {[flyer.pet.species, flyer.pet.breed, flyer.pet.color].filter(Boolean).join(" · ")}
               </p>
               <p className="t-small" style={{ margin: 0 }}>
-                {flyer.mode === "found" ? "Found" : "Last seen"} {flyer.last_seen_date ? formatDate(flyer.last_seen_date) : "—"}
+                {flyer.mode === "found" ? "Found" : "Last seen"} {flyer.last_seen_date ? formatDateOnly(flyer.last_seen_date) : "—"}
                 {flyer.last_seen_location ? ` · ${flyer.last_seen_location}` : ""}
               </p>
               <Button variant={flyer.mode === "found" ? "found" : "emergency"} style={{ height: 40, width: "100%", marginTop: "auto" }} asChild>

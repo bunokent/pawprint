@@ -1,25 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Download, Facebook, Instagram, Link2, MessageCircle, QrCode, Send, Share2, Twitter } from "lucide-react";
+import { Check, Download, Link2, QrCode, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { QrImage } from "@/components/QrImage";
 import {
   copyToClipboard,
-  facebookShareUrl,
-  instagramShare,
+  flyerImageFile,
   nativeShare,
-  openSharePopup,
   qrCodePngDataUrl,
-  whatsappShareUrl,
-  xShareUrl,
   type FlyerShareInfo,
 } from "@/lib/share";
 
 /**
  * "Share flyer" — a beautiful popover that replaces the raw QR block on screen:
- * native share sheet (with the QR PNG attached where supported), direct Facebook /
- * Instagram / X / WhatsApp intents, copy-link, and a QR-code modal (the QR still
- * prints on the A4 flyer).
+ * the native share sheet with the flyer image attached, copy-link, and a QR-code
+ * modal (the QR still prints on the A4 flyer).
  */
 export function ShareMenu({ info, iconOnly = false }: { info: FlyerShareInfo; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -27,7 +22,24 @@ export function ShareMenu({ info, iconOnly = false }: { info: FlyerShareInfo; ic
   const [qrOpen, setQrOpen] = useState(false);
   const [qrPng, setQrPng] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const shareFileRef = useRef<{ key: string; promise: Promise<File | null> } | null>(null);
   const canNative = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  // Changing flyer (or its images) must invalidate the cached attachment.
+  const shareFileKey = `${info.imageUrl ?? ""}|${info.photoUrl ?? ""}|${info.qrValue ?? ""}`;
+
+  const getShareFile = () => {
+    if (!shareFileRef.current || shareFileRef.current.key !== shareFileKey) {
+      shareFileRef.current = { key: shareFileKey, promise: flyerImageFile(info) };
+    }
+    return shareFileRef.current.promise;
+  };
+
+  // Warm the flyer image as soon as the menu opens so the share click can still
+  // call navigator.share inside the user gesture.
+  useEffect(() => {
+    if (open || qrOpen) void getShareFile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, qrOpen, shareFileKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +64,7 @@ export function ShareMenu({ info, iconOnly = false }: { info: FlyerShareInfo; ic
   const close = () => setOpen(false);
 
   const onNative = async () => {
-    const result = await nativeShare(info);
+    const result = await nativeShare(info, await getShareFile());
     if (result === "shared") close();
   };
 
@@ -76,11 +88,6 @@ export function ShareMenu({ info, iconOnly = false }: { info: FlyerShareInfo; ic
     }
   };
 
-  const onInstagram = async () => {
-    const result = await instagramShare(info);
-    if (result === "shared") close();
-  };
-
   return (
     <div className="share-menu" ref={rootRef}>
       <Button
@@ -101,41 +108,9 @@ export function ShareMenu({ info, iconOnly = false }: { info: FlyerShareInfo; ic
             <button type="button" role="menuitem" className="share-menu__item" onClick={() => void onNative()}>
               <span className="share-menu__icon share-menu__icon--native"><Share2 size={17} /></span>
               Share via…
-              <span className="share-menu__hint">phone share sheet</span>
+              <span className="share-menu__hint">share sheet + flyer image</span>
             </button>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            className="share-menu__item"
-            onClick={() => { openSharePopup(facebookShareUrl(info.url)); close(); }}
-          >
-            <span className="share-menu__icon" style={{ color: "#1877f2" }}><Facebook size={17} /></span>
-            Facebook
-          </button>
-          <button type="button" role="menuitem" className="share-menu__item" onClick={() => void onInstagram()}>
-            <span className="share-menu__icon" style={{ color: "#d6336c" }}><Instagram size={17} /></span>
-            Instagram
-            <span className="share-menu__hint">{canNative ? "share the QR image" : "copies caption + opens IG"}</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="share-menu__item"
-            onClick={() => { openSharePopup(xShareUrl(info.text, info.url)); close(); }}
-          >
-            <span className="share-menu__icon" style={{ color: "#1c1410" }}><Twitter size={16} /></span>
-            X
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="share-menu__item"
-            onClick={() => { openSharePopup(whatsappShareUrl(info.text, info.url)); close(); }}
-          >
-            <span className="share-menu__icon" style={{ color: "#1faa53" }}><MessageCircle size={17} /></span>
-            WhatsApp
-          </button>
           <button type="button" role="menuitem" className="share-menu__item" onClick={() => void onCopy()}>
             <span className="share-menu__icon" style={{ color: "var(--color-sage-deep)" }}>
               {copied ? <Check size={17} /> : <Link2 size={17} />}
