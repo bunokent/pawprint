@@ -1,39 +1,37 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Download, MapPin, Trash2 } from "lucide-react";
-import { flyerDetailQuery, exportFlyer, useDeleteFlyer, useUpdateFlyer } from "@/features/flyers/api";
+import { flyerDetailQuery, exportFlyer, useDeleteFlyer } from "@/features/flyers/api";
 import { isFlyerOwner } from "@/features/flyers/edit-helpers";
 import { useAuth } from "@/stores/auth";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
-import { ModeBadge, StatusBadge } from "@/components/ui/badge";
 import { ErrorBox, Skeleton } from "@/components/ui/feedback";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { ShareMenu } from "@/components/ShareMenu";
 import { Avatar } from "@/components/Avatar";
-import { formatDate, formatDateOnly, petDisplayName } from "@/lib/utils";
+import { ApplyForm } from "@/features/adoptions/components/ApplyForm";
+import { useApplyToAdopt } from "@/features/adoptions/api";
+import { formatDate, petDisplayName } from "@/lib/utils";
 
 export function FlyerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const user = useAuth((s) => s.user);
   const query = useQuery(flyerDetailQuery(id ?? ""));
-  const updateFlyer = useUpdateFlyer(id ?? "");
   const deleteFlyer = useDeleteFlyer(id ?? "");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // "Mark reunited / returned home" is a life-changing state change — it requires a
-  // deliberate second click (armed for 4 s) instead of resolving on a single tap.
-  const [resolveArmed, setResolveArmed] = useState(false);
-  const resolveTimer = useRef<number | null>(null);
   // Whether the download design-chooser dialog is open.
   const [downloadOpen, setDownloadOpen] = useState(false);
   // Which single design the user has selected to generate/download.
   const [selectedDesign, setSelectedDesign] = useState<string>("classic");
   // Whether a generation/download is in flight.
   const [generating, setGenerating] = useState(false);
-
+  // Whether the apply-to-adopt modal is open (outreach mode only).
+  const [applyOpen, setApplyOpen] = useState(false);
+  const applyToAdopt = useApplyToAdopt();
   const flyer = query.data;
   const qrTarget = flyer?.qr_target_value ?? "";
 
@@ -54,23 +52,6 @@ export function FlyerDetailPage() {
       setGenerating(false);
       setDownloadOpen(false);
     }
-  };
-
-  useEffect(
-    () => () => {
-      if (resolveTimer.current) window.clearTimeout(resolveTimer.current);
-    },
-    [],
-  );
-
-  const armOrResolve = () => {
-    if (resolveArmed) {
-      if (resolveTimer.current) window.clearTimeout(resolveTimer.current);
-      void updateFlyer.mutateAsync({ status: "resolved" });
-      return;
-    }
-    setResolveArmed(true);
-    resolveTimer.current = window.setTimeout(() => setResolveArmed(false), 4000);
   };
 
   if (query.isLoading) {
@@ -109,8 +90,6 @@ export function FlyerDetailPage() {
   const isOwner = isFlyerOwner(flyer, user);
   const hasPin = flyer.location_lat != null && flyer.location_lng != null;
   const displayName = petDisplayName(flyer.pet, flyer.mode);
-  const markLabel = emergency ? "Mark reunited" : found ? "Mark home" : "Mark adopted";
-  const markFullLabel = emergency ? "Mark reunited" : found ? "Mark returned home" : "Mark adopted";
   const photoKind = emergency ? "lost pet" : found ? "found pet" : "adoptable pet";
   // One photo per pet; photo_urls is kept for legacy responses but only the cover is shown.
   const photoUrl = flyer.photo_url || flyer.photo_urls?.[0] || "";
@@ -143,13 +122,8 @@ export function FlyerDetailPage() {
               </div>
             </div>
             <div className="flyer-sheet__body">
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <ModeBadge mode={flyer.mode} />
-                <StatusBadge status={flyer.status} />
-              </div>
               <h1 className="t-h1 flyer-sheet__title">
-                {emergency ? "Lost pet" : found ? "Found pet" : "Up for adoption"}
-                {flyer.pet.name?.trim() ? `: ${flyer.pet.name}` : ""}
+                {displayName}
               </h1>
               <p className="t-lead">
                 {flyer.pet.species}
@@ -166,6 +140,11 @@ export function FlyerDetailPage() {
                       <Link to="/map">
                         <MapPin size={16} /> View on map
                       </Link>
+                    </Button>
+                  )}
+                  {!isOwner && user && flyer.mode === "outreach" && flyer.status === "active" && (
+                    <Button variant="sage" onClick={() => setApplyOpen(true)} disabled={applyToAdopt.isPending}>
+                      {applyToAdopt.isPending ? "Applying…" : "Apply to Adopt"}
                     </Button>
                   )}
                 </div>
@@ -214,19 +193,11 @@ export function FlyerDetailPage() {
               </div>
               {isOwner && (
                 <div className="detail-actions detail-actions--owner no-print">
-                  {flyer.status === "active" && (
-                    <Button
-                      variant="sage"
-                      aria-label={markFullLabel}
-                      aria-live="polite"
-                      disabled={updateFlyer.isPending}
-                      onClick={armOrResolve}
-                      onBlur={() => {
-                        setResolveArmed(false);
-                        if (resolveTimer.current) window.clearTimeout(resolveTimer.current);
-                      }}
-                    >
-                      {resolveArmed ? "Click again to confirm" : markLabel}
+                  {flyer.mode === "outreach" && (
+                    <Button variant="secondary" asChild>
+                      <Link to={`/my-flyers/applications?flyer=${flyer.id}`}>
+                        View Applications
+                      </Link>
                     </Button>
                   )}
                   <Button
@@ -255,6 +226,13 @@ export function FlyerDetailPage() {
               navigate("/my-flyers");
             });
           }}
+        />
+      )}
+      {!isOwner && user && flyer.mode === "outreach" && (
+        <ApplyForm
+          open={applyOpen}
+          onClose={() => setApplyOpen(false)}
+          flyerId={flyer.id}
         />
       )}
       <Modal

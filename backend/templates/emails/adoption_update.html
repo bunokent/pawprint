@@ -1,0 +1,14 @@
+{% extends "emails/base.html" %}
+
+{% block content %}
+  <h2>Hello {{ applicant_name|default:"there" }},</h2>
+  <p class="lead">{{ email_subhead }}</p>
+  {% if pet_name and pet_name != "a pet" %}
+    <p>Pet: <strong>{{ pet_name }}</strong></p>
+  {% endif %}
+  <p>You can manage your applications anytime from your dashboard.</p>
+{% endblock %}
+
+{% comment %}
+  Context: applicant_name, pet_name, email_subhead, cta_url, cta_label
+{% endcomment %}

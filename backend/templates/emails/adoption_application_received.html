@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+
+{% block content %}
+  <h2>Hello {{ owner_name }},</h2>
+  <p class="lead">Someone wants to adopt <strong>{{ pet_name }}</strong>.</p>
+  <p><strong>{{ applicant_name }}</strong> has submitted an adoption application for your pet.</p>
+  {% if message %}
+    <p>Their message: <em>{{ message }}</em></p>
+  {% endif %}
+  <p>Review all applications and choose the right home from your dashboard.</p>
+{% endblock %}
+
+{% comment %}
+  Context: owner_name, pet_name, applicant_name, message, cta_url, cta_label
+{% endcomment %}
