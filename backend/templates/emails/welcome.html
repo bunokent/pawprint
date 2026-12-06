@@ -1,0 +1,20 @@
+{% extends "emails/base.html" %}
+
+{% block content %}
+  <h2>Welcome to the family, {{ display_name|default:"there" }}!</h2>
+  <p class="lead">Your PawPrint account is ready.</p>
+  <p>You can now publish lost-pet alerts, found-pet posts and adoption flyers — each one gets a print-ready A4 flyer with a scannable QR code, and every pet photo passes our animal-photo gate before it's stored.</p>
+  <p>Here's what you can do from your dashboard:</p>
+  <ul style="font-size: 15px; line-height: 1.7; color: #4a4a4a; padding-left: 20px; margin: 10px 0 18px;">
+    <li>Post a <strong>lost-pet alert</strong> with last-seen details, distinctive markings and a QR code.</li>
+    <li>Share a <strong>found-pet</strong> posting with a photo, location and contact info.</li>
+    <li>Create an <strong>adoption</strong> flyer with personality tags to help a shelter pet find a home.</li>
+    <li>Browse the public pet map and scan any flyer's QR code to reach its owner.</li>
+  </ul>
+  <p>No pet photos are ever public — they live in private storage and are only reachable through short-lived signed links.</p>
+{% endblock %}
+
+{% comment %}
+  Context variables:
+    display_name, cta_url, cta_label, email_headline, email_subhead, email_kicker, footer_note
+{% endcomment %}
